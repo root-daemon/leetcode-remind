@@ -1,0 +1,255 @@
+import { sql } from "drizzle-orm";
+import {
+  boolean,
+  index,
+  integer,
+  jsonb,
+  pgTable,
+  primaryKey,
+  serial,
+  text,
+  timestamp,
+  uniqueIndex,
+  varchar,
+} from "drizzle-orm/pg-core";
+
+// -----------------------------------------------------------------------------
+// users — single-user app, but keyed for future flexibility
+// -----------------------------------------------------------------------------
+export const users = pgTable("users", {
+  id: text("id")
+    .primaryKey()
+    .$defaultFn(() => crypto.randomUUID()),
+  name: text("name"),
+  email: text("email").notNull().unique(),
+  emailVerified: timestamp("email_verified", { withTimezone: true }),
+  image: text("image"),
+  timezone: text("timezone").default("Asia/Kolkata").notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true })
+    .default(sql`now()`)
+    .notNull(),
+});
+
+// -----------------------------------------------------------------------------
+// Auth.js adapter tables (needed by @auth/drizzle-adapter)
+// -----------------------------------------------------------------------------
+export const accounts = pgTable(
+  "accounts",
+  {
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    type: text("type").notNull(),
+    provider: text("provider").notNull(),
+    providerAccountId: text("provider_account_id").notNull(),
+    refresh_token: text("refresh_token"),
+    access_token: text("access_token"),
+    expires_at: integer("expires_at"),
+    token_type: text("token_type"),
+    scope: text("scope"),
+    id_token: text("id_token"),
+    session_state: text("session_state"),
+  },
+  (t) => [primaryKey({ columns: [t.provider, t.providerAccountId] })],
+);
+
+export const sessions = pgTable("sessions", {
+  sessionToken: text("session_token").primaryKey(),
+  userId: text("user_id")
+    .notNull()
+    .references(() => users.id, { onDelete: "cascade" }),
+  expires: timestamp("expires", { withTimezone: true }).notNull(),
+});
+
+export const verificationTokens = pgTable(
+  "verification_tokens",
+  {
+    identifier: text("identifier").notNull(),
+    token: text("token").notNull(),
+    expires: timestamp("expires", { withTimezone: true }).notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.identifier, t.token] })],
+);
+
+// -----------------------------------------------------------------------------
+// sheet_sources — every sheet ever pointed at by the user. Exactly one active.
+// -----------------------------------------------------------------------------
+export const sheetSources = pgTable(
+  "sheet_sources",
+  {
+    id: serial("id").primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    sheetId: text("sheet_id").notNull(),
+    sheetTitle: text("sheet_title"),
+    trackerTabName: text("tracker_tab_name").notNull(),
+    label: text("label"),
+    isActive: boolean("is_active").default(false).notNull(),
+    addedAt: timestamp("added_at", { withTimezone: true })
+      .default(sql`now()`)
+      .notNull(),
+    lastValidatedAt: timestamp("last_validated_at", { withTimezone: true }),
+  },
+  (t) => [index("sheet_sources_user_active").on(t.userId, t.isActive)],
+);
+
+// -----------------------------------------------------------------------------
+// problems — synced from the tracker sheet
+// -----------------------------------------------------------------------------
+export const problems = pgTable(
+  "problems",
+  {
+    id: serial("id").primaryKey(),
+    sheetSourceId: integer("sheet_source_id")
+      .notNull()
+      .references(() => sheetSources.id, { onDelete: "cascade" }),
+    sheetRowIndex: integer("sheet_row_index").notNull(),
+    problemNumber: integer("problem_number"),
+    topic: text("topic"),
+    question: text("question").notNull(),
+    whyItMatters: text("why_it_matters"),
+    pattern: text("pattern"),
+    difficulty: text("difficulty"),
+    rawLink: text("raw_link"),
+    leetcodeId: integer("leetcode_id"),
+    leetcodeSlug: text("leetcode_slug"),
+    status: text("status").default("Not Started").notNull(),
+    tries: integer("tries").default(0).notNull(),
+    notes: text("notes"),
+    updatedAt: timestamp("updated_at", { withTimezone: true })
+      .default(sql`now()`)
+      .notNull(),
+  },
+  (t) => [
+    uniqueIndex("problems_source_row").on(t.sheetSourceId, t.sheetRowIndex),
+    index("problems_topic").on(t.sheetSourceId, t.topic),
+    index("problems_status").on(t.sheetSourceId, t.status),
+  ],
+);
+
+// -----------------------------------------------------------------------------
+// topics — denormalized topic cache, recomputed on each sync
+// -----------------------------------------------------------------------------
+export const topics = pgTable(
+  "topics",
+  {
+    id: serial("id").primaryKey(),
+    sheetSourceId: integer("sheet_source_id")
+      .notNull()
+      .references(() => sheetSources.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    ordering: integer("ordering").default(0).notNull(),
+  },
+  (t) => [uniqueIndex("topics_source_name").on(t.sheetSourceId, t.name)],
+);
+
+// -----------------------------------------------------------------------------
+// notification_settings
+// -----------------------------------------------------------------------------
+export const notificationSettings = pgTable("notification_settings", {
+  userId: text("user_id")
+    .primaryKey()
+    .references(() => users.id, { onDelete: "cascade" }),
+  enabled: boolean("enabled").default(false).notNull(),
+  sendTime: varchar("send_time", { length: 5 }).default("08:00").notNull(),
+  timezone: text("timezone").default("Asia/Kolkata").notNull(),
+  includeBlocks: jsonb("include_blocks")
+    .$type<{
+      overall: boolean;
+      perTopic: boolean;
+      revisit: boolean;
+      nextUp: boolean;
+      streak: boolean;
+    }>()
+    .default({
+      overall: true,
+      perTopic: true,
+      revisit: true,
+      nextUp: true,
+      streak: true,
+    })
+    .notNull(),
+  qstashScheduleId: text("qstash_schedule_id"),
+  updatedAt: timestamp("updated_at", { withTimezone: true })
+    .default(sql`now()`)
+    .notNull(),
+});
+
+// -----------------------------------------------------------------------------
+// notification_log
+// -----------------------------------------------------------------------------
+export const notificationLog = pgTable(
+  "notification_log",
+  {
+    id: serial("id").primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    sentAt: timestamp("sent_at", { withTimezone: true })
+      .default(sql`now()`)
+      .notNull(),
+    recipient: text("recipient").notNull(),
+    subject: text("subject").notNull(),
+    htmlSnapshot: text("html_snapshot").notNull(),
+    error: text("error"),
+  },
+  (t) => [index("notif_log_user_sent").on(t.userId, t.sentAt)],
+);
+
+// -----------------------------------------------------------------------------
+// leetcode_index — global number → slug cache
+// -----------------------------------------------------------------------------
+export const leetcodeIndex = pgTable(
+  "leetcode_index",
+  {
+    number: integer("number").primaryKey(),
+    title: text("title").notNull(),
+    slug: text("slug").notNull(),
+    refreshedAt: timestamp("refreshed_at", { withTimezone: true })
+      .default(sql`now()`)
+      .notNull(),
+  },
+  (t) => [index("leetcode_slug").on(t.slug)],
+);
+
+// -----------------------------------------------------------------------------
+// sync_state — per active sheet
+// -----------------------------------------------------------------------------
+export const syncState = pgTable("sync_state", {
+  sheetSourceId: integer("sheet_source_id")
+    .primaryKey()
+    .references(() => sheetSources.id, { onDelete: "cascade" }),
+  lastSheetPullAt: timestamp("last_sheet_pull_at", { withTimezone: true }),
+  lastSheetPullHash: text("last_sheet_pull_hash"),
+  lastError: text("last_error"),
+  rowCount: integer("row_count").default(0).notNull(),
+});
+
+// -----------------------------------------------------------------------------
+// activity_log — used to compute streak (one row per status change)
+// -----------------------------------------------------------------------------
+export const activityLog = pgTable(
+  "activity_log",
+  {
+    id: serial("id").primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    problemId: integer("problem_id").references(() => problems.id, {
+      onDelete: "set null",
+    }),
+    fromStatus: text("from_status"),
+    toStatus: text("to_status"),
+    occurredAt: timestamp("occurred_at", { withTimezone: true })
+      .default(sql`now()`)
+      .notNull(),
+  },
+  (t) => [index("activity_user_time").on(t.userId, t.occurredAt)],
+);
+
+export type SheetSource = typeof sheetSources.$inferSelect;
+export type Problem = typeof problems.$inferSelect;
+export type NewProblem = typeof problems.$inferInsert;
+export type Topic = typeof topics.$inferSelect;
+export type NotificationSettings = typeof notificationSettings.$inferSelect;
