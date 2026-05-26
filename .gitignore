@@ -1,0 +1,13 @@
+node_modules
+.next
+.env
+.env.local
+.env*.local
+*.log
+.DS_Store
+.vercel
+.turbo
+bun.lockb
+.context
+DSA_Tracker_Final*.xlsx
+db/migrations/*.json
