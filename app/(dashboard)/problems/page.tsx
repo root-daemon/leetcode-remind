@@ -20,7 +20,7 @@ export default async function ProblemsPage() {
     .select()
     .from(problems)
     .where(eq(problems.sheetSourceId, active.id))
-    .orderBy(problems.problemNumber);
+    .orderBy(problems.sheetRowIndex);
 
   return (
     <div className="max-w-7xl">
@@ -28,10 +28,11 @@ export default async function ProblemsPage() {
         <h1 className="text-2xl font-semibold tracking-tight">Problems</h1>
         <p className="text-sm text-muted mt-1">
           {rows.length} synced from{" "}
-          <span className="text-zinc-300">{active.sheetTitle}</span>.
+          <span className="text-zinc-300">{active.sheetTitle}</span>. Numbered
+          globally (1–{rows.length}) in sheet order.
         </p>
       </header>
-      <ProblemTable rows={rows} />
+      <ProblemTable rows={rows} indexMode="global" />
     </div>
   );
 }

@@ -1,7 +1,7 @@
-import Link from "next/link";
 import { redirect } from "next/navigation";
 import { auth, signOut } from "@/lib/auth";
 import { ensureInitialSheet } from "@/lib/sheets/swap";
+import { NavLink } from "@/components/nav-link";
 
 export default async function DashboardLayout({
   children,
@@ -22,17 +22,31 @@ export default async function DashboardLayout({
   return (
     <div className="min-h-screen flex">
       <aside className="w-56 shrink-0 border-r border-border bg-panel/40 p-4 flex flex-col gap-1">
-        <div className="px-2 py-3">
-          <div className="text-sm font-semibold tracking-tight">DSA Tracker</div>
+        <div className="px-2 py-3 mb-2">
+          <div className="text-sm font-semibold tracking-tight">
+            DSA Tracker
+          </div>
           <div className="text-xs text-muted truncate">
             {session.user.email}
           </div>
         </div>
-        <NavLink href="/overview">Overview</NavLink>
-        <NavLink href="/problems">Problems</NavLink>
-        <NavLink href="/topics">Topics</NavLink>
-        <NavLink href="/settings">Settings</NavLink>
-        <NavLink href="/history">History</NavLink>
+
+        <NavSection label="Track">
+          <NavLink href="/overview">Overview</NavLink>
+          <NavLink href="/calendar">Calendar</NavLink>
+          <NavLink href="/history">History</NavLink>
+        </NavSection>
+
+        <NavSection label="Plan">
+          <NavLink href="/roadmap">Roadmap</NavLink>
+          <NavLink href="/problems">Problems</NavLink>
+          <NavLink href="/topics">Topics</NavLink>
+        </NavSection>
+
+        <NavSection label="Config">
+          <NavLink href="/settings">Settings</NavLink>
+        </NavSection>
+
         <div className="mt-auto">
           <form
             action={async () => {
@@ -42,7 +56,7 @@ export default async function DashboardLayout({
           >
             <button
               type="submit"
-              className="w-full text-left px-3 py-2 text-xs text-muted hover:text-zinc-200 rounded-md hover:bg-white/5"
+              className="w-full text-left px-3 py-2 text-xs text-muted hover:text-zinc-200 rounded-md hover:bg-white/5 transition"
             >
               Sign out
             </button>
@@ -54,19 +68,19 @@ export default async function DashboardLayout({
   );
 }
 
-function NavLink({
-  href,
+function NavSection({
+  label,
   children,
 }: {
-  href: string;
+  label: string;
   children: React.ReactNode;
 }) {
   return (
-    <Link
-      href={href}
-      className="px-3 py-2 rounded-md text-sm text-zinc-300 hover:bg-white/5 hover:text-white transition"
-    >
+    <div className="flex flex-col gap-0.5 mb-2">
+      <div className="px-3 pt-2 pb-1 text-[10px] font-medium uppercase tracking-wider text-muted/70">
+        {label}
+      </div>
       {children}
-    </Link>
+    </div>
   );
 }

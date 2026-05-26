@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { auth } from "@/lib/auth";
 import {
   getActiveSheetForUser,
@@ -8,7 +9,8 @@ import {
   getTopicStats,
 } from "@/lib/notifications/stats";
 import { leetcodeUrl } from "@/lib/leetcode/url";
-import Link from "next/link";
+import { DifficultyChip } from "@/components/chips";
+import { slugifyTopic } from "@/lib/problems/roadmap";
 
 export const dynamic = "force-dynamic";
 
@@ -28,49 +30,76 @@ export default async function OverviewPage() {
 
   return (
     <div className="max-w-6xl space-y-6">
-      <header>
-        <h1 className="text-2xl font-semibold tracking-tight">Overview</h1>
-        <p className="text-sm text-muted mt-1">
-          {active.sheetTitle} · {active.trackerTabName}
-        </p>
+      <header className="flex items-baseline justify-between gap-4">
+        <div>
+          <h1 className="text-2xl font-semibold tracking-tight">Overview</h1>
+          <p className="text-sm text-muted mt-1">
+            {active.sheetTitle} ·{" "}
+            <span className="text-zinc-400">{active.trackerTabName}</span>
+          </p>
+        </div>
+        <Link
+          href="/roadmap"
+          className="text-xs text-info hover:underline shrink-0"
+        >
+          Open roadmap →
+        </Link>
       </header>
 
-      <section className="grid grid-cols-1 md:grid-cols-4 gap-3">
+      <section className="grid grid-cols-2 md:grid-cols-4 gap-3">
         <StatCard
           label="Done"
           value={`${overall.done}/${overall.total}`}
           sub={`${overall.percentDone.toFixed(1)}%`}
           accent="#22c55e"
         />
-        <StatCard label="In Progress" value={overall.inProgress.toString()} />
+        <StatCard
+          label="In Progress"
+          value={overall.inProgress.toString()}
+          accent="#3b82f6"
+        />
         <StatCard
           label="Revisit"
           value={overall.revisit.toString()}
           accent="#f59e0b"
         />
-        <StatCard label="Streak" value={`🔥 ${streak}`} />
+        <Link href="/calendar" className="block">
+          <StatCard label="Streak" value={`🔥 ${streak}`} sub="days · view calendar" />
+        </Link>
       </section>
 
       <section className="rounded-xl border border-border bg-panel p-5">
-        <h2 className="text-sm font-medium tracking-tight mb-3">
-          Per-topic progress (weakest first)
-        </h2>
-        <div className="space-y-2">
+        <div className="flex items-baseline justify-between mb-3">
+          <h2 className="text-sm font-medium tracking-tight">
+            Per-topic progress
+          </h2>
+          <span className="text-xs text-muted">weakest first</span>
+        </div>
+        <div className="space-y-2.5">
           {topics.map((t) => (
-            <div key={t.topic} className="text-sm">
-              <div className="flex justify-between text-zinc-300">
-                <span>{t.topic}</span>
-                <span className="text-muted">
-                  {t.done}/{t.total} · {t.percentDone.toFixed(0)}%
+            <Link
+              key={t.topic}
+              href={`/topics/${slugifyTopic(t.topic)}`}
+              className="block group"
+            >
+              <div className="flex justify-between text-sm">
+                <span className="text-zinc-200 group-hover:text-white">
+                  {t.topic}
+                </span>
+                <span className="text-muted text-xs">
+                  {t.done}/{t.total} ·{" "}
+                  <span className="text-zinc-300">
+                    {t.percentDone.toFixed(0)}%
+                  </span>
                 </span>
               </div>
               <div className="h-1.5 mt-1 bg-border rounded-full overflow-hidden">
                 <div
-                  className="h-full bg-accent"
+                  className="h-full bg-accent transition-[width] duration-500"
                   style={{ width: `${t.percentDone}%` }}
                 />
               </div>
-            </div>
+            </Link>
           ))}
         </div>
       </section>
@@ -125,32 +154,39 @@ function ProblemListCard({
 }) {
   return (
     <div className="rounded-xl border border-border bg-panel p-5">
-      <h2 className="text-sm font-medium tracking-tight mb-3" style={{ color: accent }}>
+      <h2
+        className="text-sm font-medium tracking-tight mb-3"
+        style={{ color: accent }}
+      >
         {title}
       </h2>
       {rows.length === 0 ? (
         <p className="text-sm text-muted">Nothing here.</p>
       ) : (
-        <ul className="space-y-1.5 text-sm">
+        <ul className="space-y-2 text-sm">
           {rows.map((p) => {
             const url = leetcodeUrl(p.leetcodeSlug);
             return (
-              <li key={p.id} className="flex justify-between gap-3">
-                {url ? (
-                  <a
-                    href={url}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="text-info hover:underline truncate"
-                  >
-                    {p.question}
-                  </a>
-                ) : (
-                  <span className="truncate">{p.question}</span>
-                )}
-                <span className="text-xs text-muted shrink-0">
-                  {p.topic} · {p.difficulty ?? "—"}
-                </span>
+              <li
+                key={p.id}
+                className="flex items-center justify-between gap-3"
+              >
+                <div className="min-w-0 flex-1">
+                  {url ? (
+                    <a
+                      href={url}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="text-zinc-100 hover:text-info hover:underline truncate block"
+                    >
+                      {p.question}
+                    </a>
+                  ) : (
+                    <span className="truncate block">{p.question}</span>
+                  )}
+                  <p className="text-[11px] text-muted truncate">{p.topic}</p>
+                </div>
+                <DifficultyChip value={p.difficulty} />
               </li>
             );
           })}
