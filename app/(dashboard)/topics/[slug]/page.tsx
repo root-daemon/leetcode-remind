@@ -2,18 +2,12 @@ import { notFound } from "next/navigation";
 import { auth } from "@/lib/auth";
 import { db } from "@/db";
 import { problems } from "@/db/schema";
-import { and, eq } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import { getActiveSheetForUser } from "@/lib/notifications/stats";
 import { ProblemTable } from "@/components/problem-table";
+import { slugifyTopic as slugify } from "@/lib/problems/roadmap";
 
 export const dynamic = "force-dynamic";
-
-function slugify(s: string) {
-  return s
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-|-$/g, "");
-}
 
 export default async function TopicDetailPage({
   params,
@@ -43,7 +37,7 @@ export default async function TopicDetailPage({
         <h1 className="text-2xl font-semibold tracking-tight">{topic}</h1>
         <p className="text-sm text-muted mt-1">{rows.length} problems</p>
       </header>
-      <ProblemTable rows={rows} />
+      <ProblemTable rows={rows} indexMode="topic" />
     </div>
   );
 }

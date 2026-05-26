@@ -1,26 +1,43 @@
 "use client";
 
-import { useMemo, useState, useTransition } from "react";
+import { useMemo, useState } from "react";
 import type { Problem } from "@/db/schema";
 import { leetcodeUrl } from "@/lib/leetcode/url";
+import { DifficultyChip } from "@/components/chips";
+import {
+  StatusDropdown,
+  STATUSES,
+  type Status,
+} from "@/components/status-dropdown";
 
-const STATUSES = ["Not Started", "In Progress", "Revisit", "Done"] as const;
-type Status = (typeof STATUSES)[number];
+export type IndexMode = "global" | "topic";
 
-const STATUS_COLOR: Record<Status, string> = {
-  Done: "text-accent",
-  "In Progress": "text-info",
-  Revisit: "text-warn",
-  "Not Started": "text-muted",
-};
-
-export function ProblemTable({ rows }: { rows: Problem[] }) {
+export function ProblemTable({
+  rows,
+  indexMode = "global",
+}: {
+  rows: Problem[];
+  /**
+   * "global" — show a stable 1..N rank based on the order `rows` are passed in
+   *   (use when displaying a flat list across all topics; pass rows sorted by
+   *   sheetRowIndex).
+   * "topic" — show the per-topic `problem_number` (use on a topic-scoped view).
+   */
+  indexMode?: IndexMode;
+}) {
   const [search, setSearch] = useState("");
   const [topic, setTopic] = useState("");
   const [status, setStatus] = useState("");
   const [diff, setDiff] = useState("");
   const [editing, setEditing] = useState<Problem | null>(null);
   const [data, setData] = useState(rows);
+
+  // Stable global rank assigned once per id from the initial ordering.
+  const globalRank = useMemo(() => {
+    const m = new Map<number, number>();
+    rows.forEach((r, i) => m.set(r.id, i + 1));
+    return m;
+  }, [rows]);
 
   const topics = useMemo(
     () => [...new Set(data.map((r) => r.topic).filter(Boolean))] as string[],
@@ -58,63 +75,78 @@ export function ProblemTable({ rows }: { rows: Problem[] }) {
         <Select value={topic} onChange={setTopic} options={topics} placeholder="All topics" />
         <Select value={status} onChange={setStatus} options={[...STATUSES]} placeholder="Any status" />
         <Select value={diff} onChange={setDiff} options={diffs} placeholder="Any difficulty" />
+        <div className="ml-auto text-xs text-muted self-center">
+          {filtered.length} of {data.length}
+        </div>
       </div>
 
       <div className="rounded-xl border border-border bg-panel overflow-hidden">
         <table className="w-full text-sm">
           <thead className="bg-white/[0.02] text-left text-xs uppercase tracking-wide text-muted">
             <tr>
-              <Th>#</Th>
+              <Th className="w-12 text-right">#</Th>
               <Th>Question</Th>
-              <Th>Topic</Th>
-              <Th>Diff</Th>
-              <Th>Status</Th>
-              <Th>Tries</Th>
-              <Th></Th>
+              <Th className="w-44">Topic</Th>
+              <Th className="w-20">Diff</Th>
+              <Th className="w-36">Status</Th>
+              <Th className="w-14">Tries</Th>
+              <Th className="w-14"></Th>
             </tr>
           </thead>
           <tbody>
-            {filtered.map((p) => (
-              <tr
-                key={p.id}
-                className="border-t border-border hover:bg-white/[0.02]"
-              >
-                <Td>{p.problemNumber}</Td>
-                <Td>
-                  <div className="flex items-center gap-2">
-                    <span className="truncate max-w-[36rem]">{p.question}</span>
-                    {leetcodeUrl(p.leetcodeSlug) && (
-                      <a
-                        href={leetcodeUrl(p.leetcodeSlug)!}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="text-xs text-info hover:underline"
-                      >
-                        LC
-                      </a>
-                    )}
-                  </div>
-                </Td>
-                <Td className="text-muted">{p.topic}</Td>
-                <Td>{p.difficulty}</Td>
-                <Td>
-                  <StatusDropdown
-                    id={p.id}
-                    value={p.status as Status}
-                    onUpdate={(s) => updateLocal(p.id, { status: s })}
-                  />
-                </Td>
-                <Td className="text-muted">{p.tries}</Td>
-                <Td>
-                  <button
-                    onClick={() => setEditing(p)}
-                    className="text-xs text-muted hover:text-zinc-200"
-                  >
-                    Notes
-                  </button>
-                </Td>
-              </tr>
-            ))}
+            {filtered.map((p) => {
+              const num =
+                indexMode === "global"
+                  ? globalRank.get(p.id) ?? null
+                  : p.problemNumber;
+              return (
+                <tr
+                  key={p.id}
+                  className="border-t border-border hover:bg-white/[0.02]"
+                >
+                  <Td className="text-right font-mono text-xs text-muted">
+                    {num ?? "·"}
+                  </Td>
+                  <Td>
+                    <div className="flex items-center gap-2 min-w-0">
+                      <span className="truncate max-w-[36rem]">
+                        {p.question}
+                      </span>
+                      {leetcodeUrl(p.leetcodeSlug) && (
+                        <a
+                          href={leetcodeUrl(p.leetcodeSlug)!}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="text-[10px] font-mono text-info hover:underline shrink-0"
+                        >
+                          LC#{p.leetcodeId}
+                        </a>
+                      )}
+                    </div>
+                  </Td>
+                  <Td className="text-muted text-xs truncate">{p.topic}</Td>
+                  <Td>
+                    <DifficultyChip value={p.difficulty} />
+                  </Td>
+                  <Td>
+                    <StatusDropdown
+                      id={p.id}
+                      value={p.status as Status}
+                      onUpdate={(s) => updateLocal(p.id, { status: s })}
+                    />
+                  </Td>
+                  <Td className="text-muted text-xs">{p.tries}</Td>
+                  <Td>
+                    <button
+                      onClick={() => setEditing(p)}
+                      className="text-xs text-muted hover:text-zinc-200"
+                    >
+                      Notes
+                    </button>
+                  </Td>
+                </tr>
+              );
+            })}
           </tbody>
         </table>
       </div>
@@ -130,8 +162,14 @@ export function ProblemTable({ rows }: { rows: Problem[] }) {
   );
 }
 
-function Th({ children }: { children?: React.ReactNode }) {
-  return <th className="px-3 py-2 font-medium">{children}</th>;
+function Th({
+  children,
+  className = "",
+}: {
+  children?: React.ReactNode;
+  className?: string;
+}) {
+  return <th className={`px-3 py-2 font-medium ${className}`}>{children}</th>;
 }
 function Td({
   children,
@@ -167,52 +205,6 @@ function Select({
         </option>
       ))}
     </select>
-  );
-}
-
-function StatusDropdown({
-  id,
-  value,
-  onUpdate,
-}: {
-  id: number;
-  value: Status;
-  onUpdate: (s: Status) => void;
-}) {
-  const [pending, start] = useTransition();
-  const [error, setError] = useState<string | null>(null);
-  return (
-    <div className="flex items-center gap-2">
-      <select
-        value={value}
-        disabled={pending}
-        onChange={(e) => {
-          const next = e.target.value as Status;
-          setError(null);
-          start(async () => {
-            const res = await fetch(`/api/problems/${id}`, {
-              method: "PATCH",
-              headers: { "content-type": "application/json" },
-              body: JSON.stringify({ status: next }),
-            });
-            if (!res.ok) {
-              const body = await res.json().catch(() => ({}));
-              setError(body.error ?? `HTTP ${res.status}`);
-              return;
-            }
-            onUpdate(next);
-          });
-        }}
-        className={`bg-transparent border border-border rounded-md px-2 py-1 text-xs ${STATUS_COLOR[value]}`}
-      >
-        {STATUSES.map((s) => (
-          <option key={s} value={s} className="bg-panel text-zinc-100">
-            {s}
-          </option>
-        ))}
-      </select>
-      {error && <span className="text-xs text-danger">{error}</span>}
-    </div>
   );
 }
 
@@ -280,9 +272,7 @@ function NotePanel({
           rows={10}
           className="bg-bg border border-border rounded-md p-2 text-sm w-full mt-1 font-mono"
         />
-        {error && (
-          <p className="text-xs text-danger mt-2">{error}</p>
-        )}
+        {error && <p className="text-xs text-danger mt-2">{error}</p>}
         <div className="mt-4 flex justify-end gap-2">
           <button
             onClick={onClose}

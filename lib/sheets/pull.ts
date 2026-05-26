@@ -54,13 +54,23 @@ export async function pullSheet(sheetSourceId: number): Promise<PullResult> {
   const parsed = parseProblems(body, DATA_START_ROW + 1);
   const hash = hashRows(parsed);
 
-  // Skip work if nothing changed
+  // Skip work if nothing changed AND the problems table is actually consistent
+  // with the cached hash. If the problems rows were lost (e.g. truncated
+  // out-of-band), the hash alone would otherwise leave the table permanently
+  // empty since the body of the sync is skipped.
   const [state] = await db
     .select()
     .from(syncState)
     .where(eq(syncState.sheetSourceId, sheetSourceId))
     .limit(1);
-  if (state?.lastSheetPullHash === hash) {
+  const [{ count: existingCount } = { count: 0 }] = await db
+    .select({ count: sql<number>`count(*)::int` })
+    .from(problems)
+    .where(eq(problems.sheetSourceId, sheetSourceId));
+  if (
+    state?.lastSheetPullHash === hash &&
+    Number(existingCount) === parsed.length
+  ) {
     await db
       .insert(syncState)
       .values({
