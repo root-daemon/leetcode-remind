@@ -3,6 +3,7 @@ import { db } from "@/db";
 import { notificationSettings, sheetSources, syncState } from "@/db/schema";
 import { desc, eq } from "drizzle-orm";
 import { SettingsClient } from "@/components/settings-client";
+import { PageHeadings } from "@/components/page-headings";
 
 export const dynamic = "force-dynamic";
 
@@ -29,37 +30,49 @@ export default async function SettingsPage() {
     .limit(1);
 
   return (
-    <div className="max-w-3xl">
-      <h1 className="text-2xl font-semibold tracking-tight mb-5">Settings</h1>
-      <SettingsClient
-        initialSheet={{
-          active,
-          history,
-          sync: sync ?? null,
-          serviceAccountEmail:
-            process.env.GOOGLE_SERVICE_ACCOUNT_EMAIL ?? null,
-        }}
-        initialNotifications={
-          settings ?? {
-            userId: session.user.id,
-            enabled: false,
-            sendTime: "08:00",
-            timezone: "Asia/Kolkata",
-            includeBlocks: {
-              overall: true,
-              perTopic: true,
-              revisit: true,
-              nextUp: true,
-              streak: true,
-            },
-            qstashScheduleId: null,
-            updatedAt: new Date(),
+    <div className="max-w-5xl lg:grid lg:grid-cols-[minmax(0,1fr)_11rem] lg:gap-8">
+      <div className="min-w-0">
+        <h1 className="text-xl sm:text-2xl font-semibold tracking-tight mb-5">
+          Settings
+        </h1>
+        <SettingsClient
+          initialSheet={{
+            active,
+            history,
+            sync: sync ?? null,
+            serviceAccountEmail:
+              process.env.GOOGLE_SERVICE_ACCOUNT_EMAIL ?? null,
+          }}
+          initialNotifications={
+            settings ?? {
+              userId: session.user.id,
+              enabled: false,
+              sendTime: "08:00",
+              timezone: "Asia/Kolkata",
+              includeBlocks: {
+                overall: true,
+                perTopic: true,
+                revisit: true,
+                nextUp: true,
+                streak: true,
+              },
+              qstashScheduleId: null,
+              updatedAt: new Date(),
+            }
           }
-        }
-        user={{
-          email: session.user.email ?? "",
-          name: session.user.name ?? "",
-        }}
+          user={{
+            email: session.user.email ?? "",
+            name: session.user.name ?? "",
+          }}
+        />
+      </div>
+
+      <PageHeadings
+        items={[
+          { id: "account", label: "Account" },
+          { id: "sheet-source", label: "Sheet source" },
+          { id: "reminder", label: "Daily reminder" },
+        ]}
       />
     </div>
   );

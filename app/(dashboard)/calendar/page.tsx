@@ -11,7 +11,9 @@ export default async function CalendarPage() {
   return (
     <div className="max-w-6xl space-y-6">
       <header>
-        <h1 className="text-2xl font-semibold tracking-tight">Calendar</h1>
+        <h1 className="text-xl sm:text-2xl font-semibold tracking-tight">
+          Calendar
+        </h1>
         <p className="text-sm text-muted mt-1">
           Activity by day in{" "}
           <span className="text-zinc-300">{cal.timezone}</span>. One square per
@@ -44,7 +46,7 @@ export default async function CalendarPage() {
         />
       </section>
 
-      <section className="rounded-xl border border-border bg-panel p-5 overflow-x-auto">
+      <section className="rounded-xl border border-border bg-panel p-4 sm:p-5 overflow-x-auto">
         <Heatmap days={cal.days} today={cal.today} />
         <Legend />
       </section>

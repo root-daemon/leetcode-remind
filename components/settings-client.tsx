@@ -37,7 +37,7 @@ export function SettingsClient({
 
 function Account({ user }: { user: { email: string; name: string } }) {
   return (
-    <Card title="Account">
+    <Card title="Account" id="account">
       <p className="text-sm">
         <span className="text-muted">Signed in as</span>{" "}
         <span className="text-zinc-100">{user.name || user.email}</span>
@@ -113,7 +113,7 @@ function SheetSourceCard({
   }
 
   return (
-    <Card title="Sheet source">
+    <Card title="Sheet source" id="sheet-source">
       {initial.serviceAccountEmail ? (
         <div className="text-xs text-muted mb-3">
           Share your sheet (as <span className="text-zinc-300">Editor</span>) with{" "}
@@ -130,7 +130,7 @@ function SheetSourceCard({
 
       {active ? (
         <div className="text-sm">
-          <div className="flex justify-between items-baseline">
+          <div className="flex flex-col sm:flex-row sm:justify-between sm:items-baseline gap-2">
             <div>
               <div className="font-medium">{active.sheetTitle ?? "Untitled"}</div>
               <a
@@ -169,7 +169,7 @@ function SheetSourceCard({
 
       <div className="mt-4">
         <label className="text-xs text-muted">Paste a Google Sheet URL or ID</label>
-        <div className="flex gap-2 mt-1">
+        <div className="flex flex-col sm:flex-row gap-2 mt-1">
           <input
             value={input}
             onChange={(e) => setInput(e.target.value)}
@@ -290,7 +290,7 @@ function NotificationCard({ initial }: { initial: NotificationSettings }) {
   }
 
   return (
-    <Card title="Daily email reminder">
+    <Card title="Daily email reminder" id="reminder">
       <label className="flex items-center gap-2 text-sm">
         <input
           type="checkbox"
@@ -349,7 +349,7 @@ function NotificationCard({ initial }: { initial: NotificationSettings }) {
         </div>
       </fieldset>
 
-      <div className="mt-4 flex gap-2">
+      <div className="mt-4 flex flex-wrap gap-2">
         <button
           onClick={save}
           disabled={saving}
@@ -385,13 +385,18 @@ function NotificationCard({ initial }: { initial: NotificationSettings }) {
 
 function Card({
   title,
+  id,
   children,
 }: {
   title: string;
+  id?: string;
   children: React.ReactNode;
 }) {
   return (
-    <section className="rounded-xl border border-border bg-panel p-5">
+    <section
+      id={id}
+      className="rounded-xl border border-border bg-panel p-4 sm:p-5 scroll-mt-20"
+    >
       <h2 className="text-sm font-medium tracking-tight mb-4">{title}</h2>
       {children}
     </section>
