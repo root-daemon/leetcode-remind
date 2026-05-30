@@ -25,7 +25,9 @@ export default async function ProblemsPage() {
   return (
     <div className="max-w-7xl">
       <header className="mb-5">
-        <h1 className="text-2xl font-semibold tracking-tight">Problems</h1>
+        <h1 className="text-xl sm:text-2xl font-semibold tracking-tight">
+          Problems
+        </h1>
         <p className="text-sm text-muted mt-1">
           {rows.length} synced from{" "}
           <span className="text-zinc-300">{active.sheetTitle}</span>. Numbered

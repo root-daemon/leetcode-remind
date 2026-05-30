@@ -23,9 +23,11 @@ export default async function HistoryPage() {
 
   return (
     <div className="max-w-4xl">
-      <h1 className="text-2xl font-semibold tracking-tight mb-5">Email history</h1>
-      <div className="rounded-xl border border-border bg-panel overflow-hidden">
-        <table className="w-full text-sm">
+      <h1 className="text-xl sm:text-2xl font-semibold tracking-tight mb-5">
+        Email history
+      </h1>
+      <div className="rounded-xl border border-border bg-panel overflow-x-auto">
+        <table className="w-full text-sm min-w-[640px]">
           <thead className="bg-white/[0.02] text-left text-xs uppercase tracking-wide text-muted">
             <tr>
               <th className="px-3 py-2 font-medium">Sent</th>
