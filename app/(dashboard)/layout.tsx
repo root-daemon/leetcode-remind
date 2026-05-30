@@ -29,6 +29,7 @@ export default async function DashboardLayout({
 
       <NavSection label="Track">
         <NavLink href="/overview">Overview</NavLink>
+        <NavLink href="/insights">Insights</NavLink>
         <NavLink href="/calendar">Calendar</NavLink>
         <NavLink href="/history">History</NavLink>
       </NavSection>

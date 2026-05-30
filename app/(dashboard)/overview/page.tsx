@@ -8,10 +8,12 @@ import {
   getStreak,
   getTopicStats,
 } from "@/lib/notifications/stats";
+import { getCumulativeProgress } from "@/lib/notifications/analytics";
 import { leetcodeUrl } from "@/lib/leetcode/url";
 import { DifficultyChip } from "@/components/chips";
 import { slugifyTopic } from "@/lib/problems/roadmap";
 import { PageHeadings } from "@/components/page-headings";
+import { ProgressLineChart } from "@/components/charts";
 
 export const dynamic = "force-dynamic";
 
@@ -21,13 +23,15 @@ export default async function OverviewPage() {
   const active = await getActiveSheetForUser(session.user.id);
   if (!active) return <NoSheet />;
 
-  const [overall, topics, revisit, nextUp, streak] = await Promise.all([
-    getOverallStats(active.id),
-    getTopicStats(active.id),
-    getRevisitProblems(active.id, 8),
-    getNextUpProblems(active.id, 8),
-    getStreak(session.user.id),
-  ]);
+  const [overall, topics, revisit, nextUp, streak, progress] =
+    await Promise.all([
+      getOverallStats(active.id),
+      getTopicStats(active.id),
+      getRevisitProblems(active.id, 8),
+      getNextUpProblems(active.id, 8),
+      getStreak(session.user.id),
+      getCumulativeProgress(session.user.id, active.id, 90),
+    ]);
 
   return (
     <div className="max-w-6xl lg:grid lg:grid-cols-[minmax(0,1fr)_11rem] lg:gap-8">
@@ -77,6 +81,26 @@ export default async function OverviewPage() {
               sub="days · view calendar"
             />
           </Link>
+        </section>
+
+        <section
+          id="progress"
+          className="rounded-xl border border-border bg-panel p-4 sm:p-5 scroll-mt-20"
+        >
+          <div className="flex items-baseline justify-between mb-3 gap-3">
+            <h2 className="text-sm font-medium tracking-tight">
+              Progress over time
+            </h2>
+            <Link
+              href="/insights"
+              className="text-xs text-info hover:underline shrink-0"
+            >
+              More insights →
+            </Link>
+          </div>
+          <div className="h-48 sm:h-56">
+            <ProgressLineChart data={progress} />
+          </div>
         </section>
 
         <section
@@ -136,6 +160,7 @@ export default async function OverviewPage() {
       <PageHeadings
         items={[
           { id: "stats", label: "Stats" },
+          { id: "progress", label: "Progress" },
           { id: "per-topic", label: "Per-topic" },
           { id: "revisit", label: "Revisit today" },
           { id: "next-up", label: "Next up" },
