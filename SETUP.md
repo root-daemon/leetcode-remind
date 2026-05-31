@@ -18,9 +18,12 @@ This guide is opinionated: every step says **what to click, what role/scope to p
 | `GOOGLE_SERVICE_ACCOUNT_JSON` | Service Account → Key (JSON) → base64-encoded | **yes — keep secret** |
 | `GOOGLE_SERVICE_ACCOUNT_EMAIL` | `client_email` field from that same JSON | no (shown in UI) |
 | `GOOGLE_INITIAL_SHEET_ID` | Already set to your current tracker | no |
-| `GMAIL_USER` | Your gmail address | no |
-| `GMAIL_APP_PASSWORD` | Google account → 2FA → App passwords | yes |
+| `GMAIL_USER` | A **dedicated sender** gmail (must differ from your inbox) | no |
+| `GMAIL_APP_PASSWORD` | Sender account → 2FA → App passwords | yes |
 | `GMAIL_FROM_NAME` | Display name like `"DSA Tracker"` | no |
+| `NEXT_PUBLIC_VAPID_PUBLIC_KEY` | `bunx web-push generate-vapid-keys` | no (public) |
+| `VAPID_PRIVATE_KEY` | Same command (private half) | yes |
+| `VAPID_SUBJECT` | A `mailto:` contact URL | no |
 | `QSTASH_TOKEN` | Upstash console → QStash | yes |
 | `QSTASH_CURRENT_SIGNING_KEY` | Upstash console → QStash | yes |
 | `QSTASH_NEXT_SIGNING_KEY` | Upstash console → QStash | yes |
@@ -146,15 +149,42 @@ This is a separate identity from the service account. It's only used by Auth.js 
 
 App passwords are 16-character passwords that bypass 2FA prompts. They're how Nodemailer + Gmail SMTP authenticates without a full OAuth flow.
 
-1. Go to https://myaccount.google.com/security.
-2. **2-Step Verification** must show **On**. If it doesn't, turn it on first (you can't create App passwords without 2FA).
-3. In the same page's search bar, type "App passwords" → click the result (or go to https://myaccount.google.com/apppasswords).
-4. **App name**: `DSA Tracker SMTP`. Click **Create**.
-5. A modal shows a 16-character password like `abcd efgh ijkl mnop`. **Copy the whole thing including spaces** (or strip the spaces — either works) → `GMAIL_APP_PASSWORD`.
-6. `GMAIL_USER` = your gmail address (e.g. `srivishal.sivasubramanian@gmail.com`).
-7. Set `GMAIL_FROM_NAME="DSA Tracker"` (or any display name you like).
+> **IMPORTANT — use a *separate* Gmail as the sender.** Gmail does **not** raise a
+> "new mail" notification for a message you send to yourself. If `GMAIL_USER`
+> (the sender) is the same account you receive at, the reminder lands silently in
+> your inbox with no notification. Create a **dedicated second Gmail** (e.g.
+> `dsa-tracker-bot@gmail.com`) and use *its* address + app password as the sender.
+> The recipient stays your real signed-in account (`AUTH_ALLOWED_EMAIL`).
+
+1. Create/sign in to the **sender** Gmail account (the dedicated one).
+2. Go to https://myaccount.google.com/security **for that account**.
+3. **2-Step Verification** must show **On**. If it doesn't, turn it on first (you can't create App passwords without 2FA).
+4. In the same page's search bar, type "App passwords" → click the result (or go to https://myaccount.google.com/apppasswords).
+5. **App name**: `DSA Tracker SMTP`. Click **Create**.
+6. A modal shows a 16-character password like `abcd efgh ijkl mnop`. **Copy the whole thing including spaces** (or strip the spaces — either works) → `GMAIL_APP_PASSWORD`.
+7. `GMAIL_USER` = the **sender** gmail address (the dedicated one, NOT your inbox).
+8. Set `GMAIL_FROM_NAME="DSA Tracker"` (or any display name you like).
 
 > If you ever want to revoke this app's email send access, return to App passwords and delete the `DSA Tracker SMTP` entry. The rest of the app keeps working — emails stop sending.
+
+---
+
+## 5b. Web Push (VAPID) — for browser/PWA notifications (2 min)
+
+The app can also send **Web Push** notifications (desktop browsers, Android, and
+iOS **as an installed PWA** — iOS 16.4+ requires Add-to-Home-Screen first).
+
+1. Generate a VAPID key pair (run once):
+   ```bash
+   bunx web-push generate-vapid-keys --json
+   ```
+2. Copy the values into env:
+   - `NEXT_PUBLIC_VAPID_PUBLIC_KEY` = the `publicKey` (exposed to the browser — required there to subscribe).
+   - `VAPID_PRIVATE_KEY` = the `privateKey` (server-only — keep secret).
+   - `VAPID_SUBJECT` = a contact URL, e.g. `mailto:you@gmail.com`.
+3. In **Settings → Daily email reminder → Browser notifications**: click **Install app** (or, on iPhone, Share → Add to Home Screen), then **Enable browser notifications**, then **Send test notification** to confirm.
+
+Push fires at the same reminder times as the email, toggled independently from the email channel.
 
 ---
 

@@ -4,7 +4,12 @@ import { authConfig } from "@/lib/auth.config";
 
 const { auth } = NextAuth(authConfig);
 
-const PUBLIC = new Set(["/", "/favicon.ico"]);
+const PUBLIC = new Set([
+  "/",
+  "/favicon.ico",
+  "/sw.js",
+  "/manifest.webmanifest",
+]);
 
 export default auth((req) => {
   const { pathname } = req.nextUrl;
