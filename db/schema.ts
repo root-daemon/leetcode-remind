@@ -152,7 +152,11 @@ export const notificationSettings = pgTable("notification_settings", {
     .primaryKey()
     .references(() => users.id, { onDelete: "cascade" }),
   enabled: boolean("enabled").default(false).notNull(),
-  sendTime: varchar("send_time", { length: 5 }).default("08:00").notNull(),
+  pushEnabled: boolean("push_enabled").default(false).notNull(),
+  sendTimes: jsonb("send_times")
+    .$type<string[]>()
+    .default(["08:00"])
+    .notNull(),
   timezone: text("timezone").default("Asia/Kolkata").notNull(),
   includeBlocks: jsonb("include_blocks")
     .$type<{
@@ -170,11 +174,38 @@ export const notificationSettings = pgTable("notification_settings", {
       streak: true,
     })
     .notNull(),
-  qstashScheduleId: text("qstash_schedule_id"),
+  qstashScheduleIds: jsonb("qstash_schedule_ids")
+    .$type<string[]>()
+    .default([])
+    .notNull(),
   updatedAt: timestamp("updated_at", { withTimezone: true })
     .default(sql`now()`)
     .notNull(),
 });
+
+// -----------------------------------------------------------------------------
+// push_subscriptions — one row per browser/PWA Web Push subscription
+// -----------------------------------------------------------------------------
+export const pushSubscriptions = pgTable(
+  "push_subscriptions",
+  {
+    id: serial("id").primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    endpoint: text("endpoint").notNull(),
+    p256dh: text("p256dh").notNull(),
+    auth: text("auth").notNull(),
+    userAgent: text("user_agent"),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .default(sql`now()`)
+      .notNull(),
+  },
+  (t) => [
+    uniqueIndex("push_subscriptions_endpoint").on(t.endpoint),
+    index("push_subscriptions_user").on(t.userId),
+  ],
+);
 
 // -----------------------------------------------------------------------------
 // notification_log
@@ -253,3 +284,5 @@ export type Problem = typeof problems.$inferSelect;
 export type NewProblem = typeof problems.$inferInsert;
 export type Topic = typeof topics.$inferSelect;
 export type NotificationSettings = typeof notificationSettings.$inferSelect;
+export type PushSubscriptionRow = typeof pushSubscriptions.$inferSelect;
+export type NewPushSubscription = typeof pushSubscriptions.$inferInsert;

@@ -43,7 +43,8 @@ export default async function SettingsPage() {
           settings ?? {
             userId: session.user.id,
             enabled: false,
-            sendTime: "08:00",
+            pushEnabled: false,
+            sendTimes: ["08:00"],
             timezone: "Asia/Kolkata",
             includeBlocks: {
               overall: true,
@@ -52,7 +53,7 @@ export default async function SettingsPage() {
               nextUp: true,
               streak: true,
             },
-            qstashScheduleId: null,
+            qstashScheduleIds: [],
             updatedAt: new Date(),
           }
         }

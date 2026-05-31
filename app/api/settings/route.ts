@@ -19,7 +19,8 @@ export async function GET() {
     settings: s ?? {
       userId: session.user.id,
       enabled: false,
-      sendTime: "08:00",
+      pushEnabled: false,
+      sendTimes: ["08:00"],
       timezone: "Asia/Kolkata",
       includeBlocks: {
         overall: true,
@@ -28,14 +29,21 @@ export async function GET() {
         nextUp: true,
         streak: true,
       },
-      qstashScheduleId: null,
+      qstashScheduleIds: [],
     },
   });
 }
 
+const MAX_SEND_TIMES = 6;
+
 const putSchema = z.object({
   enabled: z.boolean(),
-  sendTime: z.string().regex(/^\d{2}:\d{2}$/),
+  sendTimes: z
+    .array(z.string().regex(/^\d{2}:\d{2}$/))
+    .min(1)
+    .max(MAX_SEND_TIMES)
+    // de-duplicate and sort so the stored set is canonical
+    .transform((times) => Array.from(new Set(times)).sort()),
   timezone: z.string(),
   includeBlocks: z.object({
     overall: z.boolean(),
@@ -62,7 +70,7 @@ export async function PUT(req: Request) {
     .values({
       userId: session.user.id,
       enabled: parsed.data.enabled,
-      sendTime: parsed.data.sendTime,
+      sendTimes: parsed.data.sendTimes,
       timezone: parsed.data.timezone,
       includeBlocks: parsed.data.includeBlocks,
       updatedAt: new Date(),
@@ -71,7 +79,7 @@ export async function PUT(req: Request) {
       target: notificationSettings.userId,
       set: {
         enabled: parsed.data.enabled,
-        sendTime: parsed.data.sendTime,
+        sendTimes: parsed.data.sendTimes,
         timezone: parsed.data.timezone,
         includeBlocks: parsed.data.includeBlocks,
         updatedAt: new Date(),

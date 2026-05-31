@@ -80,43 +80,48 @@ export async function provisionDailyEmailSchedule(userId: string) {
 
   const client = getClient();
 
-  // If disabled, delete existing schedule and clear stored id
-  if (!s.enabled) {
-    if (s.qstashScheduleId) {
-      try {
-        await client.schedules.delete(s.qstashScheduleId);
-      } catch {
-        // ignore
-      }
+  // Tear down every existing schedule for this user first; we recreate from
+  // scratch so the stored ids always match the current set of send times.
+  const existingIds = s.qstashScheduleIds ?? [];
+  for (const id of existingIds) {
+    try {
+      await client.schedules.delete(id);
+    } catch {
+      // ignore — already gone
+    }
+  }
+
+  // A schedule is needed if EITHER channel (email or push) is on; the cron
+  // endpoint decides per-request which channels to actually fire.
+  if (!s.enabled && !s.pushEnabled) {
+    if (existingIds.length) {
       await db
         .update(notificationSettings)
-        .set({ qstashScheduleId: null, updatedAt: new Date() })
+        .set({ qstashScheduleIds: [], updatedAt: new Date() })
         .where(eq(notificationSettings.userId, userId));
     }
-    return { ok: true, scheduleId: null };
+    return { ok: true, scheduleIds: [], crons: [] };
   }
 
-  const cron = localTimeToUtcCron(s.sendTime, s.timezone);
+  // De-duplicate times so we never create two schedules for the same minute.
+  const times = Array.from(new Set(s.sendTimes ?? [])).sort();
+  const crons = times.map((t) => localTimeToUtcCron(t, s.timezone));
 
-  if (s.qstashScheduleId) {
-    try {
-      await client.schedules.delete(s.qstashScheduleId);
-    } catch {
-      // ignore
-    }
+  const scheduleIds: string[] = [];
+  for (const cron of crons) {
+    const created = await client.schedules.create({
+      destination: endpoint,
+      cron,
+    });
+    scheduleIds.push(created.scheduleId);
   }
-
-  const created = await client.schedules.create({
-    destination: endpoint,
-    cron,
-  });
 
   await db
     .update(notificationSettings)
-    .set({ qstashScheduleId: created.scheduleId, updatedAt: new Date() })
+    .set({ qstashScheduleIds: scheduleIds, updatedAt: new Date() })
     .where(eq(notificationSettings.userId, userId));
 
-  return { ok: true, scheduleId: created.scheduleId, cron };
+  return { ok: true, scheduleIds, crons };
 }
 
 export async function provisionSyncSchedule() {

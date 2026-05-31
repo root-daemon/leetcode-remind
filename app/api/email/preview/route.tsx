@@ -64,7 +64,8 @@ function defaultSettings(userId: string) {
   return {
     userId,
     enabled: true,
-    sendTime: "08:00",
+    pushEnabled: false,
+    sendTimes: ["08:00"],
     timezone: "Asia/Kolkata",
     includeBlocks: {
       overall: true,
@@ -73,7 +74,7 @@ function defaultSettings(userId: string) {
       nextUp: true,
       streak: true,
     },
-    qstashScheduleId: null,
+    qstashScheduleIds: [],
     updatedAt: new Date(),
   } as const;
 }

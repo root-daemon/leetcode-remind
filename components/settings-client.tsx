@@ -5,6 +5,7 @@ import type {
   NotificationSettings,
   SheetSource,
 } from "@/db/schema";
+import { PushControls } from "@/components/push-controls";
 
 type SyncStateLite = {
   lastSheetPullAt: Date | null;
@@ -219,23 +220,54 @@ const TIMEZONES = [
   "UTC",
 ];
 
+const MAX_SEND_TIMES = 6;
+
 function NotificationCard({ initial }: { initial: NotificationSettings }) {
   const [enabled, setEnabled] = useState(initial.enabled);
-  const [sendTime, setSendTime] = useState(initial.sendTime);
+  const [sendTimes, setSendTimes] = useState<string[]>(
+    initial.sendTimes?.length ? initial.sendTimes : ["08:00"],
+  );
   const [timezone, setTimezone] = useState(initial.timezone);
   const [blocks, setBlocks] = useState(initial.includeBlocks);
   const [saving, setSaving] = useState(false);
   const [info, setInfo] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
+  function updateTime(i: number, value: string) {
+    setSendTimes((prev) => prev.map((t, idx) => (idx === i ? value : t)));
+  }
+  function addTime() {
+    setSendTimes((prev) =>
+      prev.length >= MAX_SEND_TIMES ? prev : [...prev, "12:00"],
+    );
+  }
+  function removeTime(i: number) {
+    setSendTimes((prev) =>
+      prev.length <= 1 ? prev : prev.filter((_, idx) => idx !== i),
+    );
+  }
+
   async function save() {
-    setSaving(true);
     setInfo(null);
     setError(null);
+    // A time input can be cleared to "". Reject before hitting the server so the
+    // user sees a clear message instead of a raw validation error.
+    if (sendTimes.some((t) => !/^\d{2}:\d{2}$/.test(t))) {
+      setError("Every reminder needs a valid time.");
+      return;
+    }
+    setSaving(true);
+    // De-duplicate and sort so the saved set is canonical and predictable.
+    const times = Array.from(new Set(sendTimes)).sort();
     const res = await fetch("/api/settings", {
       method: "PUT",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ enabled, sendTime, timezone, includeBlocks: blocks }),
+      body: JSON.stringify({
+        enabled,
+        sendTimes: times,
+        timezone,
+        includeBlocks: blocks,
+      }),
     });
     const body = await res.json().catch(() => ({}));
     setSaving(false);
@@ -250,9 +282,10 @@ function NotificationCard({ initial }: { initial: NotificationSettings }) {
       );
       return;
     }
+    const count = sch.scheduleIds?.length ?? 0;
     setInfo(
-      sch.scheduleId
-        ? `Saved. QStash schedule ${sch.scheduleId} · cron ${sch.cron ?? "—"}`
+      count
+        ? `Saved. ${count} reminder${count === 1 ? "" : "s"} scheduled · ${times.join(", ")}`
         : "Saved. Reminders disabled.",
     );
   }
@@ -299,15 +332,43 @@ function NotificationCard({ initial }: { initial: NotificationSettings }) {
         />
         Enabled
       </label>
-      <div className="mt-3 flex flex-wrap gap-3 text-sm">
+      <div className="mt-3 flex flex-wrap gap-6 text-sm">
         <div>
-          <label className="text-xs text-muted block">Send time</label>
-          <input
-            type="time"
-            value={sendTime}
-            onChange={(e) => setSendTime(e.target.value)}
-            className="bg-bg border border-border rounded-md px-2 py-1.5 mt-1"
-          />
+          <label className="text-xs text-muted block">Send times</label>
+          <div className="mt-1 space-y-2">
+            {sendTimes.map((t, i) => (
+              <div key={i} className="flex items-center gap-2">
+                <input
+                  type="time"
+                  value={t}
+                  onChange={(e) => updateTime(i, e.target.value)}
+                  className="bg-bg border border-border rounded-md px-2 py-1.5"
+                />
+                <button
+                  type="button"
+                  onClick={() => removeTime(i)}
+                  disabled={sendTimes.length <= 1}
+                  aria-label="Remove reminder time"
+                  className="h-8 w-8 rounded-md border border-border text-muted hover:bg-white/5 disabled:opacity-30 disabled:cursor-not-allowed"
+                >
+                  ×
+                </button>
+              </div>
+            ))}
+          </div>
+          <button
+            type="button"
+            onClick={addTime}
+            disabled={sendTimes.length >= MAX_SEND_TIMES}
+            className="mt-2 text-xs text-info hover:underline disabled:opacity-40 disabled:no-underline disabled:cursor-not-allowed"
+          >
+            + Add reminder time
+          </button>
+          {sendTimes.length >= MAX_SEND_TIMES && (
+            <p className="text-xs text-muted mt-1">
+              Maximum {MAX_SEND_TIMES} reminders per day.
+            </p>
+          )}
         </div>
         <div>
           <label className="text-xs text-muted block">Timezone</label>
@@ -348,6 +409,8 @@ function NotificationCard({ initial }: { initial: NotificationSettings }) {
           ))}
         </div>
       </fieldset>
+
+      <PushControls initialEnabled={initial.pushEnabled} />
 
       <div className="mt-4 flex gap-2">
         <button
