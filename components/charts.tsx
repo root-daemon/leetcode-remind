@@ -1,6 +1,6 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import {
   Area,
   AreaChart,
@@ -115,6 +115,119 @@ export function ProgressLineChart({
 }
 
 // -----------------------------------------------------------------------------
+// Shared donut — touch-friendly. Hover (desktop) or tap (mobile) a slice or a
+// legend row to highlight it; the center + always-visible legend show counts so
+// the breakdown is readable with no hover at all.
+// -----------------------------------------------------------------------------
+type DonutSlice = { name: string; value: number; color: string; sub?: string };
+
+function Donut({
+  slices,
+  defaultCenter,
+}: {
+  slices: DonutSlice[];
+  defaultCenter: { main: string; sub: string };
+}) {
+  const [active, setActive] = useState<number | null>(null);
+  const total = slices.reduce((a, s) => a + s.value, 0);
+  if (total === 0) return <EmptyChart />;
+
+  const cur = active != null ? slices[active] : null;
+  const pct = (v: number) => Math.round((v / total) * 100);
+
+  return (
+    <div className="flex h-full flex-col">
+      <div className="relative min-h-0 flex-1">
+        <ResponsiveContainer width="100%" height="100%">
+          <PieChart>
+            <Pie
+              data={slices}
+              dataKey="value"
+              nameKey="name"
+              innerRadius="60%"
+              outerRadius="92%"
+              paddingAngle={slices.length > 1 ? 2 : 0}
+              stroke="none"
+              isAnimationActive={false}
+              onMouseEnter={(_, i) => setActive(i)}
+              onMouseLeave={() => setActive(null)}
+              onClick={(_, i) => setActive(i)}
+            >
+              {slices.map((s, i) => (
+                <Cell
+                  key={s.name}
+                  fill={s.color}
+                  cursor="pointer"
+                  fillOpacity={active === null || active === i ? 1 : 0.35}
+                />
+              ))}
+            </Pie>
+            <Tooltip
+              contentStyle={TOOLTIP_STYLE}
+              itemStyle={{ color: "#e4e4e7" }}
+              labelStyle={{ color: COLORS.axis }}
+              formatter={(v: number, n, item) => {
+                const row = item?.payload as DonutSlice | undefined;
+                const suffix = row?.sub ? ` · ${row.sub}` : "";
+                return [`${v} (${pct(v)}%)${suffix}`, n as string];
+              }}
+            />
+          </PieChart>
+        </ResponsiveContainer>
+        <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center">
+          {cur ? (
+            <>
+              <div
+                className="text-2xl font-semibold leading-none"
+                style={{ color: cur.color }}
+              >
+                {cur.value}
+              </div>
+              <div className="mt-1 text-[11px] text-zinc-300">{cur.name}</div>
+              <div className="text-[10px] text-muted">
+                {pct(cur.value)}%{cur.sub ? ` · ${cur.sub}` : ""}
+              </div>
+            </>
+          ) : (
+            <>
+              <div className="text-2xl font-semibold leading-none text-zinc-100">
+                {defaultCenter.main}
+              </div>
+              <div className="mt-1 text-[11px] text-muted">
+                {defaultCenter.sub}
+              </div>
+            </>
+          )}
+        </div>
+      </div>
+
+      <ul className="mt-2 flex flex-wrap justify-center gap-x-3 gap-y-1">
+        {slices.map((s, i) => (
+          <li key={s.name}>
+            <button
+              type="button"
+              onClick={() => setActive(i)}
+              onMouseEnter={() => setActive(i)}
+              onMouseLeave={() => setActive(null)}
+              className={`flex items-center gap-1.5 rounded px-1 text-[11px] transition ${
+                active === i ? "text-zinc-100" : "text-muted hover:text-zinc-300"
+              }`}
+            >
+              <span
+                className="inline-block h-2 w-2 shrink-0 rounded-full"
+                style={{ backgroundColor: s.color }}
+              />
+              <span>{s.name}</span>
+              <span className="text-zinc-400">{s.value}</span>
+            </button>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+// -----------------------------------------------------------------------------
 // Status distribution donut
 // -----------------------------------------------------------------------------
 export function StatusDonut({
@@ -129,8 +242,7 @@ export function StatusDonut({
   notStarted: number;
 }) {
   const total = done + inProgress + revisit + notStarted;
-  if (total === 0) return <EmptyChart />;
-  const data = [
+  const slices: DonutSlice[] = [
     { name: "Done", value: done, color: COLORS.done },
     { name: "In Progress", value: inProgress, color: COLORS.inProgress },
     { name: "Revisit", value: revisit, color: COLORS.revisit },
@@ -139,41 +251,7 @@ export function StatusDonut({
   const pct = total ? Math.round((done / total) * 100) : 0;
 
   return (
-    <div className="relative h-full w-full">
-      <ResponsiveContainer width="100%" height="100%">
-        <PieChart>
-          <Pie
-            data={data}
-            dataKey="value"
-            nameKey="name"
-            innerRadius="58%"
-            outerRadius="82%"
-            paddingAngle={2}
-            stroke="none"
-          >
-            {data.map((d) => (
-              <Cell key={d.name} fill={d.color} />
-            ))}
-          </Pie>
-          <Tooltip
-            contentStyle={TOOLTIP_STYLE}
-            formatter={(v: number, n) => [`${v}`, n as string]}
-          />
-          <Legend
-            verticalAlign="bottom"
-            height={28}
-            iconType="circle"
-            formatter={(value) => (
-              <span style={{ color: COLORS.axis, fontSize: 11 }}>{value}</span>
-            )}
-          />
-        </PieChart>
-      </ResponsiveContainer>
-      <div className="pointer-events-none absolute inset-x-0 top-[44%] -translate-y-1/2 text-center">
-        <div className="text-2xl font-semibold text-zinc-100">{pct}%</div>
-        <div className="text-[11px] text-muted">done</div>
-      </div>
-    </div>
+    <Donut slices={slices} defaultCenter={{ main: `${pct}%`, sub: "done" }} />
   );
 }
 
@@ -186,7 +264,7 @@ export function DifficultyDonut({
   data: { difficulty: string; total: number; done: number }[];
 }) {
   const total = data.reduce((acc, d) => acc + d.total, 0);
-  if (total === 0) return <EmptyChart />;
+  const done = data.reduce((acc, d) => acc + d.done, 0);
   const colorFor = (d: string) =>
     d === "Easy"
       ? COLORS.easy
@@ -195,50 +273,20 @@ export function DifficultyDonut({
         : d === "Hard"
           ? COLORS.hard
           : COLORS.unknown;
-  const done = data.reduce((acc, d) => acc + d.done, 0);
+  const slices: DonutSlice[] = data
+    .filter((d) => d.total > 0)
+    .map((d) => ({
+      name: d.difficulty,
+      value: d.total,
+      color: colorFor(d.difficulty),
+      sub: `${d.done}/${d.total} done`,
+    }));
 
   return (
-    <div className="relative h-full w-full">
-      <ResponsiveContainer width="100%" height="100%">
-        <PieChart>
-          <Pie
-            data={data}
-            dataKey="total"
-            nameKey="difficulty"
-            innerRadius="58%"
-            outerRadius="82%"
-            paddingAngle={2}
-            stroke="none"
-          >
-            {data.map((d) => (
-              <Cell key={d.difficulty} fill={colorFor(d.difficulty)} />
-            ))}
-          </Pie>
-          <Tooltip
-            contentStyle={TOOLTIP_STYLE}
-            formatter={(v: number, n, item) => {
-              const row = item?.payload as
-                | { done: number; total: number }
-                | undefined;
-              const suffix = row ? ` · ${row.done}/${row.total} done` : "";
-              return [`${v}${suffix}`, n as string];
-            }}
-          />
-          <Legend
-            verticalAlign="bottom"
-            height={28}
-            iconType="circle"
-            formatter={(value) => (
-              <span style={{ color: COLORS.axis, fontSize: 11 }}>{value}</span>
-            )}
-          />
-        </PieChart>
-      </ResponsiveContainer>
-      <div className="pointer-events-none absolute inset-x-0 top-[44%] -translate-y-1/2 text-center">
-        <div className="text-2xl font-semibold text-zinc-100">{total}</div>
-        <div className="text-[11px] text-muted">{done} done</div>
-      </div>
-    </div>
+    <Donut
+      slices={slices}
+      defaultCenter={{ main: `${total}`, sub: `${done} done` }}
+    />
   );
 }
 
