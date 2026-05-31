@@ -70,7 +70,7 @@ export function ProblemTable({
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           placeholder="Search…"
-          className="bg-panel border border-border rounded-md px-3 py-1.5 text-sm w-64"
+          className="bg-panel border border-border rounded-md px-3 py-1.5 text-sm w-full sm:w-64"
         />
         <Select value={topic} onChange={setTopic} options={topics} placeholder="All topics" />
         <Select value={status} onChange={setStatus} options={[...STATUSES]} placeholder="Any status" />
@@ -80,8 +80,8 @@ export function ProblemTable({
         </div>
       </div>
 
-      <div className="rounded-xl border border-border bg-panel overflow-hidden">
-        <table className="w-full text-sm">
+      <div className="rounded-xl border border-border bg-panel overflow-x-auto">
+        <table className="w-full text-sm min-w-[720px]">
           <thead className="bg-white/[0.02] text-left text-xs uppercase tracking-wide text-muted">
             <tr>
               <Th className="w-12 text-right">#</Th>
@@ -242,7 +242,7 @@ function NotePanel({
 
   return (
     <div className="fixed inset-0 z-50 bg-black/60 flex justify-end">
-      <div className="w-full max-w-md bg-panel border-l border-border h-full p-6 overflow-y-auto">
+      <div className="w-full sm:max-w-md bg-panel border-l border-border h-full p-4 sm:p-6 overflow-y-auto">
         <div className="flex justify-between items-start gap-4 mb-4">
           <div>
             <h3 className="font-semibold">{problem.question}</h3>

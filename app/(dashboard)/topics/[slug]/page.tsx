@@ -34,7 +34,9 @@ export default async function TopicDetailPage({
   return (
     <div className="max-w-7xl">
       <header className="mb-5">
-        <h1 className="text-2xl font-semibold tracking-tight">{topic}</h1>
+        <h1 className="text-xl sm:text-2xl font-semibold tracking-tight">
+          {topic}
+        </h1>
         <p className="text-sm text-muted mt-1">{rows.length} problems</p>
       </header>
       <ProblemTable rows={rows} indexMode="topic" />

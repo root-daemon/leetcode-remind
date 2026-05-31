@@ -15,8 +15,10 @@ export default async function TopicsPage() {
 
   return (
     <div className="max-w-5xl">
-      <header className="mb-5 flex items-baseline justify-between">
-        <h1 className="text-2xl font-semibold tracking-tight">Topics</h1>
+      <header className="mb-5 flex items-baseline justify-between gap-4 flex-wrap">
+        <h1 className="text-xl sm:text-2xl font-semibold tracking-tight">
+          Topics
+        </h1>
         <Link
           href="/roadmap"
           className="text-xs text-info hover:underline"
