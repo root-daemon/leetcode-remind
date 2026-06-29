@@ -15,6 +15,7 @@ import {
   getTopicStats,
 } from "./stats";
 import { DailyEmail, type EmailData } from "./render";
+import { getAccountabilitySummary } from "@/lib/accountability";
 
 type AppUser = { id: string; email: string; name?: string | null };
 
@@ -24,12 +25,13 @@ export async function buildEmailData(
 ): Promise<EmailData | null> {
   const active = await getActiveSheetForUser(user.id);
   if (!active) return null;
-  const [overall, topics, revisit, nextUp, streak] = await Promise.all([
-    getOverallStats(active.id),
+  const overall = await getOverallStats(active.id);
+  const [topics, revisit, nextUp, streak, accountability] = await Promise.all([
     getTopicStats(active.id),
     getRevisitProblems(active.id, 5) as Promise<Problem[]>,
     getNextUpProblems(active.id, 5) as Promise<Problem[]>,
     getStreak(user.id),
+    getAccountabilitySummary(user.id, overall),
   ]);
   return {
     appUrl: process.env.APP_URL ?? "https://example.com",
@@ -45,6 +47,7 @@ export async function buildEmailData(
     revisit,
     nextUp,
     streak,
+    accountability,
     blocks: settings.includeBlocks,
   };
 }
@@ -66,7 +69,7 @@ export async function sendDailyEmail(user: AppUser, settings: Settings) {
     return { skipped: "no_active_sheet" };
   }
   const html = await render(<DailyEmail {...data} />);
-  const subject = `DSA · ${data.overall.done}/${data.overall.total} done · ${data.date}`;
+  const subject = `DSA · ${data.accountability.status} · ${data.accountability.unfinished} left · ${data.accountability.requiredPerDay}/day`;
 
   const fromName = process.env.GMAIL_FROM_NAME ?? "DSA Tracker";
   const fromUser = process.env.GMAIL_USER ?? "noreply@example.com";

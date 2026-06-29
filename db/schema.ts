@@ -279,6 +279,106 @@ export const activityLog = pgTable(
   (t) => [index("activity_user_time").on(t.userId, t.occurredAt)],
 );
 
+// -----------------------------------------------------------------------------
+// canonical_lists / canonical_problems — bundled interview list snapshots
+// -----------------------------------------------------------------------------
+export const canonicalLists = pgTable("canonical_lists", {
+  key: text("key").primaryKey(),
+  name: text("name").notNull(),
+  sourceUrl: text("source_url").notNull(),
+  version: text("version").notNull(),
+});
+
+export const canonicalProblems = pgTable(
+  "canonical_problems",
+  {
+    listKey: text("list_key")
+      .notNull()
+      .references(() => canonicalLists.key, { onDelete: "cascade" }),
+    ordering: integer("ordering").notNull(),
+    leetcodeId: integer("leetcode_id"),
+    slug: text("slug").notNull(),
+    title: text("title").notNull(),
+    topic: text("topic").notNull(),
+    difficulty: text("difficulty"),
+  },
+  (t) => [
+    primaryKey({ columns: [t.listKey, t.ordering] }),
+    index("canonical_problem_slug").on(t.slug),
+    index("canonical_problem_lc_id").on(t.leetcodeId),
+  ],
+);
+
+// -----------------------------------------------------------------------------
+// review_items / review_events — spaced repetition queue
+// -----------------------------------------------------------------------------
+export const reviewItems = pgTable(
+  "review_items",
+  {
+    id: serial("id").primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    problemId: integer("problem_id").references(() => problems.id, {
+      onDelete: "cascade",
+    }),
+    itemType: text("item_type").default("problem").notNull(),
+    topic: text("topic"),
+    title: text("title").notNull(),
+    dueDate: timestamp("due_date", { withTimezone: true })
+      .default(sql`now()`)
+      .notNull(),
+    intervalDays: integer("interval_days").default(0).notNull(),
+    ease: integer("ease").default(250).notNull(),
+    repetitions: integer("repetitions").default(0).notNull(),
+    lapses: integer("lapses").default(0).notNull(),
+    suspended: boolean("suspended").default(false).notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .default(sql`now()`)
+      .notNull(),
+    updatedAt: timestamp("updated_at", { withTimezone: true })
+      .default(sql`now()`)
+      .notNull(),
+  },
+  (t) => [
+    index("review_items_user_due").on(t.userId, t.dueDate),
+    uniqueIndex("review_items_user_problem").on(t.userId, t.problemId),
+    uniqueIndex("review_items_user_concept").on(
+      t.userId,
+      t.itemType,
+      t.topic,
+      t.title,
+    ),
+  ],
+);
+
+export const reviewEvents = pgTable(
+  "review_events",
+  {
+    id: serial("id").primaryKey(),
+    reviewItemId: integer("review_item_id")
+      .notNull()
+      .references(() => reviewItems.id, { onDelete: "cascade" }),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    rating: text("rating").notNull(),
+    reviewedAt: timestamp("reviewed_at", { withTimezone: true })
+      .default(sql`now()`)
+      .notNull(),
+    previousDueDate: timestamp("previous_due_date", { withTimezone: true }),
+    nextDueDate: timestamp("next_due_date", { withTimezone: true }).notNull(),
+    previousIntervalDays: integer("previous_interval_days")
+      .default(0)
+      .notNull(),
+    nextIntervalDays: integer("next_interval_days").default(0).notNull(),
+  },
+  (t) => [
+    index("review_events_user_time").on(t.userId, t.reviewedAt),
+    index("review_events_item_time").on(t.reviewItemId, t.reviewedAt),
+  ],
+);
+
 export type SheetSource = typeof sheetSources.$inferSelect;
 export type Problem = typeof problems.$inferSelect;
 export type NewProblem = typeof problems.$inferInsert;
@@ -286,3 +386,7 @@ export type Topic = typeof topics.$inferSelect;
 export type NotificationSettings = typeof notificationSettings.$inferSelect;
 export type PushSubscriptionRow = typeof pushSubscriptions.$inferSelect;
 export type NewPushSubscription = typeof pushSubscriptions.$inferInsert;
+export type CanonicalList = typeof canonicalLists.$inferSelect;
+export type CanonicalProblem = typeof canonicalProblems.$inferSelect;
+export type ReviewItem = typeof reviewItems.$inferSelect;
+export type ReviewEvent = typeof reviewEvents.$inferSelect;

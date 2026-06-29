@@ -18,6 +18,10 @@ import {
   StatusDonut,
   TopicStatusBars,
 } from "@/components/charts";
+import {
+  getAccountabilitySummary,
+  type AccountabilitySummary,
+} from "@/lib/accountability";
 
 export const dynamic = "force-dynamic";
 
@@ -34,6 +38,7 @@ export default async function InsightsPage() {
     getCalendarData(session.user.id, 30),
     getTopicStats(active.id),
   ]);
+  const accountability = await getAccountabilitySummary(session.user.id, overall);
 
   return (
     <div className="max-w-6xl lg:grid lg:grid-cols-[minmax(0,1fr)_11rem] lg:gap-8">
@@ -57,6 +62,10 @@ export default async function InsightsPage() {
               <ProgressLineChart data={progress} />
             </div>
           </ChartCard>
+        </section>
+
+        <section id="accountability" className="scroll-mt-20">
+          <AccountabilityAudit summary={accountability} />
         </section>
 
         <section
@@ -103,6 +112,7 @@ export default async function InsightsPage() {
       <PageHeadings
         items={[
           { id: "progress", label: "Progress" },
+          { id: "accountability", label: "Accountability" },
           { id: "distribution", label: "Distribution" },
           { id: "activity", label: "Daily activity" },
           { id: "topics", label: "Per-topic" },
@@ -110,6 +120,67 @@ export default async function InsightsPage() {
       />
     </div>
   );
+}
+
+function AccountabilityAudit({
+  summary,
+}: {
+  summary: AccountabilitySummary;
+}) {
+  const gap =
+    summary.inactivityDays == null
+      ? "No Done events"
+      : `${summary.inactivityDays}d gap`;
+
+  return (
+    <ChartCard
+      title="Accountability"
+      sub={`Done-only · ${summary.requiredPerDay}/day until ${formatDate(summary.targetDate)}`}
+    >
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-4">
+        <AuditStat label="Status" value={summary.status} />
+        <AuditStat label="Active days" value={summary.activeDaysLast30.toString()} />
+        <AuditStat label="Missed days" value={summary.missedDaysLast30.toString()} />
+        <AuditStat label="Best run" value={`${summary.bestRunLast30}d`} />
+      </div>
+      <div className="flex items-center gap-1 overflow-x-auto pb-1">
+        {summary.days.map((day) => (
+          <div
+            key={day.date}
+            title={`${day.date} · ${day.done} Done`}
+            className={`h-9 min-w-7 rounded border text-[10px] flex items-center justify-center ${
+              day.done > 0
+                ? "border-accent/40 bg-accent/20 text-accent"
+                : "border-danger/25 bg-danger/10 text-danger"
+            }`}
+          >
+            {day.done}
+          </div>
+        ))}
+      </div>
+      <div className="mt-3 text-sm text-muted">
+        {gap} · {summary.todayDone} Done today · {summary.todayRemaining} still
+        needed today · {summary.debt} behind target
+      </div>
+    </ChartCard>
+  );
+}
+
+function AuditStat({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="rounded-lg border border-border bg-bg px-3 py-2">
+      <div className="text-[11px] text-muted">{label}</div>
+      <div className="text-sm font-semibold text-zinc-100 truncate">{value}</div>
+    </div>
+  );
+}
+
+function formatDate(iso: string) {
+  return new Date(`${iso}T00:00:00Z`).toLocaleDateString("en-US", {
+    month: "short",
+    day: "numeric",
+    timeZone: "UTC",
+  });
 }
 
 function ChartCard({

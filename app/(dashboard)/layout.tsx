@@ -35,6 +35,9 @@ export default async function DashboardLayout({
       </NavSection>
 
       <NavSection label="Plan">
+        <NavLink href="/revision">Revision</NavLink>
+        <NavLink href="/revision-map">Revision Map</NavLink>
+        <NavLink href="/coverage">Coverage</NavLink>
         <NavLink href="/roadmap">Roadmap</NavLink>
         <NavLink href="/problems">Problems</NavLink>
         <NavLink href="/topics">Topics</NavLink>
