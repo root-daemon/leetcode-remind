@@ -14,6 +14,7 @@ import * as React from "react";
 import type { Problem } from "@/db/schema";
 import { leetcodeUrl } from "@/lib/leetcode/url";
 import type { OverallStats, TopicStat } from "./stats";
+import type { AccountabilitySummary } from "@/lib/accountability";
 
 export type EmailData = {
   appUrl: string;
@@ -24,6 +25,7 @@ export type EmailData = {
   revisit: Problem[];
   nextUp: Problem[];
   streak: number;
+  accountability: AccountabilitySummary;
   blocks: {
     overall: boolean;
     perTopic: boolean;
@@ -86,13 +88,14 @@ export function DailyEmail(data: EmailData) {
     revisit,
     nextUp,
     streak,
+    accountability,
     blocks,
   } = data;
 
   return (
     <Html>
       <Head />
-      <Preview>{`DSA Tracker · ${overall.done}/${overall.total} done`}</Preview>
+      <Preview>{`DSA · ${accountability.status} · ${accountability.unfinished} left · ${accountability.requiredPerDay}/day`}</Preview>
       <Body
         style={{
           background: "#0a0a0b",
@@ -106,6 +109,51 @@ export function DailyEmail(data: EmailData) {
             Good morning, {greetingName} 👋
           </Heading>
           <Text style={{ color: "#7a7a82", margin: 0 }}>{date}</Text>
+
+          <Section style={card}>
+            <Heading
+              as="h2"
+              style={{
+                fontSize: 16,
+                margin: "0 0 8px",
+                color:
+                  accountability.status === "ON TRACK"
+                    ? "#22c55e"
+                    : accountability.status === "DEADLINE MISSED"
+                      ? "#ef4444"
+                      : "#f59e0b",
+              }}
+            >
+              {accountability.status}
+            </Heading>
+            <Text style={{ margin: 0, fontSize: 15 }}>
+              <strong>{accountability.unfinished}</strong> unfinished ·{" "}
+              <strong>{accountability.daysLeft}</strong> days left ·{" "}
+              <strong>{accountability.requiredPerDay}/day</strong> required
+            </Text>
+            <Text style={{ margin: "8px 0 0", color: "#7a7a82", fontSize: 13 }}>
+              Expected {accountability.expectedDoneByToday}/{accountability.total}{" "}
+              by now · {accountability.debt} behind ·{" "}
+              {accountability.todayDone} Done today ·{" "}
+              {accountability.todayRemaining} left today
+            </Text>
+            <Text style={{ margin: "8px 0 0", color: "#7a7a82", fontSize: 13 }}>
+              {accountability.inactivityDays == null
+                ? "No Done activity in the last 30 days."
+                : accountability.inactivityDays === 0
+                  ? "Done activity logged today."
+                  : `${accountability.inactivityDays} days since last Done.`}
+            </Text>
+            <Text style={{ margin: "10px 0 0", fontSize: 13 }}>
+              <Link href={`${appUrl}/overview#next-up`} style={{ color: "#3b82f6" }}>
+                Next up
+              </Link>{" "}
+              ·{" "}
+              <Link href={`${appUrl}/overview#revisit`} style={{ color: "#3b82f6" }}>
+                Revisit list
+              </Link>
+            </Text>
+          </Section>
 
           {blocks.overall && (
             <Section style={card}>
