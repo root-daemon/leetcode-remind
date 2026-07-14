@@ -11,3 +11,5 @@ bun.lockb
 .context
 DSA_Tracker_Final*.xlsx
 db/migrations/*.json
+artifacts/
+tsconfig.tsbuildinfo

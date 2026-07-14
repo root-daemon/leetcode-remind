@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
+import Link from "next/link";
 
 export function DashboardShell({
   sidebar,
@@ -84,9 +85,20 @@ export function DashboardShell({
         {sidebar}
       </aside>
 
-      <main className="flex-1 min-w-0 p-4 sm:p-6 md:p-8 overflow-y-auto">
+      <main className="flex-1 min-w-0 p-4 pb-24 sm:p-6 sm:pb-24 md:p-8 overflow-y-auto">
         {children}
       </main>
+      <nav className="fixed inset-x-3 bottom-3 z-40 grid grid-cols-4 rounded-2xl border border-border bg-panel/95 p-1.5 shadow-2xl backdrop-blur md:hidden">
+        {[
+          ["/today", "Today", "●"],
+          ["/roadmap", "Road", "⌁"],
+          ["/library", "Library", "▦"],
+          ["/progress", "Progress", "↗"],
+        ].map(([href, label, icon]) => {
+          const active = pathname === href || pathname.startsWith(`${href}/`);
+          return <Link key={href} href={href} className={`flex flex-col items-center rounded-xl px-2 py-2 text-[10px] ${active ? "bg-emerald-400/10 text-emerald-300" : "text-muted"}`}><span className="text-base leading-none">{icon}</span><span className="mt-1">{label}</span></Link>;
+        })}
+      </nav>
     </div>
   );
 }

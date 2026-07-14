@@ -1,6 +1,6 @@
-import { and, eq, gte } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { db } from "@/db";
-import { activityLog, problems, sheetSources } from "@/db/schema";
+import { problems, sheetSources } from "@/db/schema";
 
 export type TopicStat = {
   topic: string;
@@ -110,31 +110,8 @@ export async function getNextUpProblems(
 }
 
 export async function getStreak(userId: string): Promise<number> {
-  // Streak = consecutive days back from today with ≥1 activity row.
-  const since = new Date();
-  since.setUTCDate(since.getUTCDate() - 60);
-  const rows = await db
-    .select({ occurredAt: activityLog.occurredAt })
-    .from(activityLog)
-    .where(
-      and(
-        eq(activityLog.userId, userId),
-        gte(activityLog.occurredAt, since),
-      ),
-    );
-  const days = new Set(
-    rows.map((r) => r.occurredAt.toISOString().slice(0, 10)),
-  );
-  let streak = 0;
-  const d = new Date();
-  for (;;) {
-    const key = d.toISOString().slice(0, 10);
-    if (days.has(key)) {
-      streak++;
-      d.setUTCDate(d.getUTCDate() - 1);
-    } else break;
-  }
-  return streak;
+  const { getCalendarData } = await import("@/lib/streak/calendar");
+  return (await getCalendarData(userId, 120)).currentStreak;
 }
 
 export async function getActiveSheetForUser(userId: string) {

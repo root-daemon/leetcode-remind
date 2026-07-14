@@ -3,7 +3,7 @@ import { auth, signIn } from "@/lib/auth";
 
 export default async function Home() {
   const session = await auth();
-  if (session?.user) redirect("/overview");
+  if (session?.user) redirect("/today");
 
   return (
     <main className="flex min-h-screen items-center justify-center px-6">
@@ -15,7 +15,7 @@ export default async function Home() {
         <form
           action={async () => {
             "use server";
-            await signIn("google", { redirectTo: "/overview" });
+            await signIn("google", { redirectTo: "/today" });
           }}
           className="mt-6"
         >

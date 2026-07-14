@@ -8,10 +8,12 @@ export type RoadmapSection = {
   problems: Problem[];
   total: number;
   done: number;
+  covered: number;
   inProgress: number;
   revisit: number;
   notStarted: number;
   percentDone: number;
+  percentCovered: number;
 };
 
 export async function getRoadmap(
@@ -61,10 +63,12 @@ export async function getRoadmap(
       problems: rows,
       total: rows.length,
       done,
+      covered: done + revisit,
       inProgress,
       revisit,
       notStarted,
       percentDone: rows.length ? (done / rows.length) * 100 : 0,
+      percentCovered: rows.length ? ((done + revisit) / rows.length) * 100 : 0,
     });
   }
 

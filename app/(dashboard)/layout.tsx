@@ -27,20 +27,16 @@ export default async function DashboardLayout({
         <div className="text-xs text-muted truncate">{session.user.email}</div>
       </div>
 
-      <NavSection label="Track">
-        <NavLink href="/overview">Overview</NavLink>
-        <NavLink href="/insights">Insights</NavLink>
-        <NavLink href="/calendar">Calendar</NavLink>
-        <NavLink href="/history">History</NavLink>
+      <NavSection label="Your trail">
+        <NavLink href="/today">Today</NavLink>
+        <NavLink href="/roadmap">Roadmap</NavLink>
+        <NavLink href="/revision">Revision</NavLink>
       </NavSection>
 
-      <NavSection label="Plan">
-        <NavLink href="/revision">Revision</NavLink>
-        <NavLink href="/revision-map">Revision Map</NavLink>
+      <NavSection label="Explore">
+        <NavLink href="/library">Library</NavLink>
         <NavLink href="/coverage">Coverage</NavLink>
-        <NavLink href="/roadmap">Roadmap</NavLink>
-        <NavLink href="/problems">Problems</NavLink>
-        <NavLink href="/topics">Topics</NavLink>
+        <NavLink href="/progress">Progress</NavLink>
       </NavSection>
 
       <NavSection label="Config">

@@ -1,6 +1,7 @@
 import { sql } from "drizzle-orm";
 import {
   boolean,
+  date,
   index,
   integer,
   jsonb,
@@ -379,6 +380,165 @@ export const reviewEvents = pgTable(
   ],
 );
 
+// -----------------------------------------------------------------------------
+// study goals + stable daily assignments
+// -----------------------------------------------------------------------------
+export const studyGoals = pgTable("study_goals", {
+  userId: text("user_id")
+    .primaryKey()
+    .references(() => users.id, { onDelete: "cascade" }),
+  targetDate: date("target_date").notNull(),
+  dailyNewTarget: integer("daily_new_target").default(1).notNull(),
+  maxDailyNew: integer("max_daily_new").default(3).notNull(),
+  updatedAt: timestamp("updated_at", { withTimezone: true })
+    .default(sql`now()`)
+    .notNull(),
+});
+
+export const dailyAssignments = pgTable(
+  "daily_assignments",
+  {
+    id: serial("id").primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    assignmentDate: date("assignment_date").notNull(),
+    plannedNew: integer("planned_new").default(0).notNull(),
+    rerollUsed: boolean("reroll_used").default(false).notNull(),
+    completedAt: timestamp("completed_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .default(sql`now()`)
+      .notNull(),
+  },
+  (t) => [
+    uniqueIndex("daily_assignments_user_date").on(t.userId, t.assignmentDate),
+  ],
+);
+
+export const assignmentItems = pgTable(
+  "assignment_items",
+  {
+    id: serial("id").primaryKey(),
+    assignmentId: integer("assignment_id")
+      .notNull()
+      .references(() => dailyAssignments.id, { onDelete: "cascade" }),
+    problemId: integer("problem_id")
+      .notNull()
+      .references(() => problems.id, { onDelete: "cascade" }),
+    kind: text("kind").notNull(), // new | review | bonus
+    required: boolean("required").default(true).notNull(),
+    state: text("state").default("assigned").notNull(),
+    completedAt: timestamp("completed_at", { withTimezone: true }),
+    recallRating: text("recall_rating"),
+    rerollReason: text("reroll_reason"),
+  },
+  (t) => [
+    uniqueIndex("assignment_items_assignment_problem").on(
+      t.assignmentId,
+      t.problemId,
+    ),
+    index("assignment_items_assignment").on(t.assignmentId),
+  ],
+);
+
+export const reviewSchedules = pgTable(
+  "review_schedules",
+  {
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    problemId: integer("problem_id")
+      .notNull()
+      .references(() => problems.id, { onDelete: "cascade" }),
+    dueDate: date("due_date").notNull(),
+    intervalDays: integer("interval_days").default(3).notNull(),
+    goodStage: integer("good_stage").default(0).notNull(),
+    lastReviewedAt: timestamp("last_reviewed_at", { withTimezone: true }),
+    updatedAt: timestamp("updated_at", { withTimezone: true })
+      .default(sql`now()`)
+      .notNull(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.userId, t.problemId] }),
+    index("review_schedules_user_due").on(t.userId, t.dueDate),
+  ],
+);
+
+// -----------------------------------------------------------------------------
+// companion progression and idempotent rewards
+// -----------------------------------------------------------------------------
+export const companionProfiles = pgTable("companion_profiles", {
+  userId: text("user_id")
+    .primaryKey()
+    .references(() => users.id, { onDelete: "cascade" }),
+  name: text("name").default("Byte").notNull(),
+  coat: text("coat").default("cream").notNull(),
+  bondPoints: integer("bond_points").default(0).notNull(),
+  treats: integer("treats").default(0).notNull(),
+  mood: text("mood").default("happy").notNull(),
+  bestStreak: integer("best_streak").default(0).notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true })
+    .default(sql`now()`)
+    .notNull(),
+  updatedAt: timestamp("updated_at", { withTimezone: true })
+    .default(sql`now()`)
+    .notNull(),
+});
+
+export const rewardEvents = pgTable(
+  "reward_events",
+  {
+    id: serial("id").primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    eventKey: text("event_key").notNull(),
+    eventType: text("event_type").notNull(),
+    problemId: integer("problem_id").references(() => problems.id, {
+      onDelete: "set null",
+    }),
+    bondDelta: integer("bond_delta").default(0).notNull(),
+    treatDelta: integer("treat_delta").default(0).notNull(),
+    metadata: jsonb("metadata").$type<Record<string, unknown>>().default({}),
+    occurredAt: timestamp("occurred_at", { withTimezone: true })
+      .default(sql`now()`)
+      .notNull(),
+  },
+  (t) => [
+    uniqueIndex("reward_events_key").on(t.eventKey),
+    index("reward_events_user_time").on(t.userId, t.occurredAt),
+  ],
+);
+
+export const companionInventory = pgTable(
+  "companion_inventory",
+  {
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    itemKey: text("item_key").notNull(),
+    equipped: boolean("equipped").default(false).notNull(),
+    acquiredAt: timestamp("acquired_at", { withTimezone: true })
+      .default(sql`now()`)
+      .notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.userId, t.itemKey] })],
+);
+
+export const achievementUnlocks = pgTable(
+  "achievement_unlocks",
+  {
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    achievementKey: text("achievement_key").notNull(),
+    unlockedAt: timestamp("unlocked_at", { withTimezone: true })
+      .default(sql`now()`)
+      .notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.userId, t.achievementKey] })],
+);
+
 export type SheetSource = typeof sheetSources.$inferSelect;
 export type Problem = typeof problems.$inferSelect;
 export type NewProblem = typeof problems.$inferInsert;
@@ -390,3 +550,7 @@ export type CanonicalList = typeof canonicalLists.$inferSelect;
 export type CanonicalProblem = typeof canonicalProblems.$inferSelect;
 export type ReviewItem = typeof reviewItems.$inferSelect;
 export type ReviewEvent = typeof reviewEvents.$inferSelect;
+export type StudyGoal = typeof studyGoals.$inferSelect;
+export type DailyAssignment = typeof dailyAssignments.$inferSelect;
+export type AssignmentItem = typeof assignmentItems.$inferSelect;
+export type CompanionProfile = typeof companionProfiles.$inferSelect;

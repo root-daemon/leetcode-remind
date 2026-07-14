@@ -1,0 +1,2 @@
+-- Snapshot consolidation only.
+-- The canonical list and review tables were created by 0003_revision_map.sql.

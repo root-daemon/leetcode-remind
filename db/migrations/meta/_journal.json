@@ -29,6 +29,20 @@
       "when": 1782772200000,
       "tag": "0003_revision_map",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1784070591573,
+      "tag": "0004_tired_lionheart",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1784073269439,
+      "tag": "0005_lame_stone_men",
+      "breakpoints": true
     }
   ]
 }

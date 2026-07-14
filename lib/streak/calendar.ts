@@ -1,6 +1,6 @@
 import { and, eq, gte, sql } from "drizzle-orm";
 import { db } from "@/db";
-import { activityLog, users } from "@/db/schema";
+import { activityLog, rewardEvents, users } from "@/db/schema";
 
 export type DailyActivity = {
   date: string; // YYYY-MM-DD in user's timezone
@@ -67,16 +67,25 @@ export async function getCalendarData(
   // otherwise emit two distinct parameter placeholders and Postgres complains).
   const tzLiteral = `'${tz.replace(/'/g, "''")}'`;
   const dayExpr = sql<string>`to_char(${activityLog.occurredAt} AT TIME ZONE ${sql.raw(tzLiteral)}, 'YYYY-MM-DD')`;
-  const rows = await db
-    .select({
-      day: dayExpr,
-      count: sql<number>`count(*)::int`,
-    })
-    .from(activityLog)
-    .where(
-      and(eq(activityLog.userId, userId), gte(activityLog.occurredAt, since)),
-    )
-    .groupBy(dayExpr);
+  const rewardDayExpr = sql<string>`to_char(${rewardEvents.occurredAt} AT TIME ZONE ${sql.raw(tzLiteral)}, 'YYYY-MM-DD')`;
+  const [rows, streakRows] = await Promise.all([
+    db
+      .select({ day: dayExpr, count: sql<number>`count(*)::int` })
+      .from(activityLog)
+      .where(and(eq(activityLog.userId, userId), gte(activityLog.occurredAt, since)))
+      .groupBy(dayExpr),
+    db
+      .select({ day: rewardDayExpr })
+      .from(rewardEvents)
+      .where(
+        and(
+          eq(rewardEvents.userId, userId),
+          eq(rewardEvents.eventType, "daily_complete"),
+          gte(rewardEvents.occurredAt, since),
+        ),
+      )
+      .groupBy(rewardDayExpr),
+  ]);
 
   const byDay = new Map<string, number>();
   let totalActions = 0;
@@ -92,23 +101,25 @@ export async function getCalendarData(
     days.push({ date: d, count: byDay.get(d) ?? 0 });
   }
 
-  // Streaks — walk backwards from today.
+  // Streaks are based on full daily-set completion, not raw status toggles.
+  const qualifiedDays = new Set(streakRows.map((row) => row.day));
   let currentStreak = 0;
-  for (let i = days.length - 1; i >= 0; i--) {
-    if (days[i].count > 0) currentStreak++;
+  const streakStart = qualifiedDays.has(end) ? days.length - 1 : days.length - 2;
+  for (let i = streakStart; i >= 0; i--) {
+    if (qualifiedDays.has(days[i].date)) currentStreak++;
     else break;
   }
   let longestStreak = 0;
   let run = 0;
   for (const d of days) {
-    if (d.count > 0) {
+    if (qualifiedDays.has(d.date)) {
       run++;
       if (run > longestStreak) longestStreak = run;
     } else {
       run = 0;
     }
   }
-  const totalActiveDays = days.filter((d) => d.count > 0).length;
+  const totalActiveDays = days.filter((d) => qualifiedDays.has(d.date)).length;
 
   return {
     timezone: tz,
