@@ -9,6 +9,8 @@ import {
   CartesianGrid,
   Cell,
   Legend,
+  Line,
+  LineChart,
   Pie,
   PieChart,
   ResponsiveContainer,
@@ -111,6 +113,100 @@ export function ProgressLineChart({
         />
       </AreaChart>
     </ResponsiveContainer>
+  );
+}
+
+// -----------------------------------------------------------------------------
+// Accountability — actual progress vs target and recovery path
+// -----------------------------------------------------------------------------
+export function AccountabilityProgressChart({
+  data,
+  total,
+  debt,
+  requiredPerDay,
+}: {
+  data: {
+    date: string;
+    actual: number | null;
+    target: number;
+    recovery: number | null;
+  }[];
+  total: number;
+  debt: number;
+  requiredPerDay: number;
+}) {
+  if (data.length < 2) return <EmptyChart />;
+
+  return (
+    <div
+      className="h-full w-full"
+      role="img"
+      aria-label={`${debt} problems behind the target pace; ${requiredPerDay} per day required to finish on time`}
+    >
+      <ResponsiveContainer width="100%" height="100%">
+        <LineChart
+          data={data}
+          margin={{ top: 8, right: 10, left: -16, bottom: 0 }}
+        >
+          <CartesianGrid stroke={COLORS.grid} vertical={false} />
+          <XAxis
+            dataKey="date"
+            tickFormatter={shortDate}
+            tick={{ fill: COLORS.axis, fontSize: 11 }}
+            tickLine={false}
+            axisLine={{ stroke: COLORS.grid }}
+            minTickGap={48}
+          />
+          <YAxis
+            domain={[0, total]}
+            allowDecimals={false}
+            tick={{ fill: COLORS.axis, fontSize: 11 }}
+            tickLine={false}
+            axisLine={false}
+            width={36}
+          />
+          <Tooltip
+            contentStyle={TOOLTIP_STYLE}
+            labelFormatter={(label) => shortDate(String(label))}
+            formatter={(value: number, name) => {
+              const labels: Record<string, string> = {
+                actual: "Actual",
+                target: "Target",
+                recovery: "Catch-up path",
+              };
+              return [`${value} done`, labels[String(name)] ?? String(name)];
+            }}
+          />
+          <Line
+            type="monotone"
+            dataKey="target"
+            stroke={COLORS.revisit}
+            strokeWidth={2}
+            dot={false}
+            isAnimationActive={false}
+          />
+          <Line
+            type="monotone"
+            dataKey="actual"
+            stroke={COLORS.done}
+            strokeWidth={3}
+            dot={false}
+            connectNulls={false}
+            isAnimationActive={false}
+          />
+          <Line
+            type="monotone"
+            dataKey="recovery"
+            stroke={COLORS.inProgress}
+            strokeWidth={2}
+            strokeDasharray="6 5"
+            dot={false}
+            connectNulls={false}
+            isAnimationActive={false}
+          />
+        </LineChart>
+      </ResponsiveContainer>
+    </div>
   );
 }
 

@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { DifficultyChip } from "@/components/chips";
 import { StatusDropdown, type Status } from "@/components/status-dropdown";
 
@@ -46,15 +46,26 @@ export function RoadmapTrail({ sections }: { sections: Section[] }) {
   const recommended = mapped.findIndex((section) => section && section.percentCovered < 100);
   const [selected, setSelected] = useState<Section | null>(mapped[recommended] ?? sections[0] ?? null);
   const unmapped = sections.filter((section) => !NODES.some(([label]) => matches(section.topic, label)));
+  const mapScrollRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const container = mapScrollRef.current;
+    const svg = container?.querySelector("svg");
+    if (!container || !svg || recommended < 0) return;
+
+    const nodeCenter = (NODES[recommended][1] + 85) * (svg.clientWidth / 1040);
+    container.scrollLeft = Math.max(0, nodeCenter - container.clientWidth / 2);
+  }, [recommended]);
+
   return <div className="space-y-5">
     <header className="flex flex-wrap items-end justify-between gap-3"><div><div className="text-xs uppercase tracking-[.18em] text-emerald-300">Adventure roadmap</div><h1 className="mt-1 text-2xl font-semibold">The algorithm trail</h1><p className="mt-1 text-sm text-muted">Follow the recommended path, or explore any topic freely.</p></div><div className="rounded-lg border border-border bg-panel px-3 py-2 text-xs text-muted">🐕 marks your current stop</div></header>
 
-    <div className="hidden overflow-x-auto rounded-2xl border border-border bg-[#111416] p-3 md:block">
+    <div ref={mapScrollRef} className="overflow-x-auto rounded-2xl border border-border bg-[#111416] p-3">
       <svg
         viewBox="0 0 1040 1010"
         width="1040"
         height="1010"
-        className="h-auto w-full min-w-[900px]"
+        className="h-auto w-full min-w-[760px] md:min-w-[900px]"
         role="img"
         aria-label="DSA topic dependency roadmap"
       >
@@ -63,6 +74,8 @@ export function RoadmapTrail({ sections }: { sections: Section[] }) {
         {NODES.map(([label,x,y], index) => { const section=mapped[index]; const active=index===recommended; const complete=(section?.percentCovered??0)>=100; return <foreignObject key={label} x={x} y={y} width="170" height="82"><button onClick={() => section && setSelected(section)} className={`h-16 w-[158px] rounded-xl border px-3 text-left shadow-xl transition hover:-translate-y-0.5 ${active ? "border-emerald-300 bg-emerald-500/20 ring-4 ring-emerald-400/10" : complete ? "border-amber-300/50 bg-amber-400/15" : section ? "border-slate-500 bg-slate-800" : "border-slate-700 bg-slate-900 opacity-45"}`}><span className="flex items-center justify-between gap-2 text-xs font-semibold text-white"><span>{label}</span>{active && <span>🐕</span>}</span><span className="mt-2 block h-1.5 overflow-hidden rounded-full bg-black/30"><span className={`block h-full ${complete ? "bg-amber-300" : "bg-emerald-400"}`} style={{width:`${section?.percentCovered??0}%`}}/></span><span className="mt-1 block text-[10px] text-slate-300">{section ? `${section.covered}/${section.total} covered` : "Not in your sheet"}</span></button></foreignObject>; })}
       </svg>
     </div>
+
+    <p className="-mt-3 text-center text-[11px] text-muted md:hidden">Swipe sideways to explore the full roadmap.</p>
 
     <div className="space-y-2 md:hidden">{mapped.map((section,index) => { if(!section) return null; const active=index===recommended; return <button key={section.topic} onClick={()=>setSelected(section)} className={`relative flex w-full items-center gap-3 rounded-xl border p-3 text-left ${active ? "border-emerald-400/50 bg-emerald-500/10" : "border-border bg-panel"}`}><span className="grid h-9 w-9 place-items-center rounded-full bg-bg text-sm">{active ? "🐕" : index+1}</span><span className="min-w-0 flex-1"><span className="block font-medium">{section.topic}</span><span className="text-xs text-muted">{section.covered}/{section.total} covered</span></span><span className="text-xs text-emerald-300">{section.percentCovered.toFixed(0)}%</span></button>; })}</div>
 

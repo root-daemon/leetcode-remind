@@ -15,9 +15,17 @@ export type DoneDay = {
   done: number;
 };
 
+export type AccountabilityChartPoint = {
+  date: string;
+  actual: number | null;
+  target: number;
+  recovery: number | null;
+};
+
 export type AccountabilitySummary = {
   status: AccountabilityStatus;
   startDate: string;
+  startDone: number;
   targetDate: string;
   today: string;
   total: number;
@@ -89,15 +97,20 @@ export function calculateAccountability(
   const elapsedDays = Math.max(0, daysBetween(startDate, input.today));
   const daysLeft = Math.max(0, daysBetween(input.today, targetDate));
   const startRemaining = Math.max(0, input.total - startDone);
-  const requiredPerDay = Math.ceil(startRemaining / totalGoalDays);
+  const unfinished = Math.max(0, input.total - input.done);
+  const requiredPerDay =
+    unfinished === 0 ? 0 : Math.ceil(unfinished / Math.max(1, daysLeft));
 
   const expectedDoneByToday = Math.min(
     input.total,
-    startDone + requiredPerDay * elapsedDays,
+    startDone +
+      Math.floor(
+        (startRemaining * Math.min(elapsedDays, totalGoalDays)) /
+          totalGoalDays,
+      ),
   );
   const debt = Math.max(0, expectedDoneByToday - input.done);
   const surplus = Math.max(0, input.done - expectedDoneByToday);
-  const unfinished = Math.max(0, input.total - input.done);
   const todayDone = days.at(-1)?.done ?? 0;
   const todayRemaining = Math.max(0, requiredPerDay - todayDone);
   const lastDoneDate = [...days].reverse().find((d) => d.done > 0)?.date ?? null;
@@ -128,6 +141,7 @@ export function calculateAccountability(
   return {
     status,
     startDate,
+    startDone,
     targetDate,
     today: input.today,
     total: input.total,
@@ -149,6 +163,47 @@ export function calculateAccountability(
     bestRunLast30,
     days,
   };
+}
+
+export function buildAccountabilityChartData(
+  summary: AccountabilitySummary,
+  progress: { date: string; solved: number }[],
+): AccountabilityChartPoint[] {
+  const progressByDate = new Map(progress.map((point) => [point.date, point.solved]));
+  const goalDays = Math.max(1, daysBetween(summary.startDate, summary.targetDate));
+  const todayIndex = Math.min(
+    goalDays,
+    Math.max(0, daysBetween(summary.startDate, summary.today)),
+  );
+  const recoveryDays = Math.max(1, goalDays - todayIndex);
+  const canRecover = summary.today <= summary.targetDate;
+  const startRemaining = Math.max(0, summary.total - summary.startDone);
+
+  return Array.from({ length: goalDays + 1 }, (_, index) => {
+    const date = shiftDay(summary.startDate, index);
+    const target = Math.min(
+      summary.total,
+      summary.startDone + Math.floor((startRemaining * index) / goalDays),
+    );
+
+    let actual = index <= todayIndex ? (progressByDate.get(date) ?? null) : null;
+    if (index === 0 && actual == null) actual = summary.startDone;
+    if (date === summary.today) actual = summary.done;
+
+    const recovery =
+      canRecover && index >= todayIndex
+        ? Math.min(
+            summary.total,
+            summary.done +
+              Math.floor(
+                ((summary.total - summary.done) * (index - todayIndex)) /
+                  recoveryDays,
+              ),
+          )
+        : null;
+
+    return { date, actual, target, recovery };
+  });
 }
 
 export async function getUserTimezone(userId: string): Promise<string> {

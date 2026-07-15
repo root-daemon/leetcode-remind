@@ -1,5 +1,8 @@
 import { describe, expect, test } from "bun:test";
-import { calculateAccountability } from "./accountability";
+import {
+  buildAccountabilityChartData,
+  calculateAccountability,
+} from "./accountability";
 
 describe("calculateAccountability", () => {
   test("sets a 5 per day pace for 184 unfinished rows over 45 days", () => {
@@ -15,7 +18,7 @@ describe("calculateAccountability", () => {
     expect(summary.expectedDoneByToday).toBe(58);
   });
 
-  test("missed days create behind status and debt", () => {
+  test("measures debt against the exact linear target pace", () => {
     const summary = calculateAccountability({
       total: 242,
       done: 58,
@@ -24,9 +27,25 @@ describe("calculateAccountability", () => {
     });
 
     expect(summary.status).toBe("BEHIND");
-    expect(summary.expectedDoneByToday).toBe(73);
-    expect(summary.debt).toBe(15);
+    expect(summary.expectedDoneByToday).toBe(70);
+    expect(summary.debt).toBe(12);
     expect(summary.todayRemaining).toBe(5);
+  });
+
+  test("adjusts required pace to the unfinished work and time left", () => {
+    const summary = calculateAccountability({
+      total: 242,
+      done: 64,
+      today: "2026-07-15",
+      days: [{ date: "2026-07-15", done: 4 }],
+    });
+
+    expect(summary.daysLeft).toBe(30);
+    expect(summary.unfinished).toBe(178);
+    expect(summary.requiredPerDay).toBe(6);
+    expect(summary.expectedDoneByToday).toBe(119);
+    expect(summary.debt).toBe(55);
+    expect(summary.todayRemaining).toBe(2);
   });
 
   test("only done count reduces unfinished work", () => {
@@ -65,5 +84,41 @@ describe("calculateAccountability", () => {
 
     expect(summary.daysLeft).toBe(0);
     expect(summary.status).toBe("DEADLINE MISSED");
+  });
+});
+
+describe("buildAccountabilityChartData", () => {
+  test("plots actual progress, the target, and a recovery path", () => {
+    const summary = calculateAccountability({
+      total: 242,
+      done: 64,
+      today: "2026-07-15",
+    });
+
+    const points = buildAccountabilityChartData(summary, [
+      { date: "2026-06-30", solved: 58 },
+      { date: "2026-07-14", solved: 60 },
+      { date: "2026-07-15", solved: 64 },
+    ]);
+
+    expect(points).toHaveLength(46);
+    expect(points[0]).toEqual({
+      date: "2026-06-30",
+      actual: 58,
+      target: 58,
+      recovery: null,
+    });
+    expect(points[15]).toEqual({
+      date: "2026-07-15",
+      actual: 64,
+      target: 119,
+      recovery: 64,
+    });
+    expect(points.at(-1)).toEqual({
+      date: "2026-08-14",
+      actual: null,
+      target: 242,
+      recovery: 242,
+    });
   });
 });

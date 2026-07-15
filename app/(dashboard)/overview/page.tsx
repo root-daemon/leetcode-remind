@@ -13,9 +13,14 @@ import { leetcodeUrl } from "@/lib/leetcode/url";
 import { DifficultyChip } from "@/components/chips";
 import { slugifyTopic } from "@/lib/problems/roadmap";
 import { PageHeadings } from "@/components/page-headings";
-import { ProgressLineChart } from "@/components/charts";
 import {
+  AccountabilityProgressChart,
+  ProgressLineChart,
+} from "@/components/charts";
+import {
+  buildAccountabilityChartData,
   getAccountabilitySummary,
+  type AccountabilityChartPoint,
   type AccountabilitySummary,
 } from "@/lib/accountability";
 
@@ -37,6 +42,10 @@ export default async function OverviewPage() {
       getCumulativeProgress(session.user.id, active.id, 90),
       getAccountabilitySummary(session.user.id, overall),
     ]);
+  const accountabilityChart = buildAccountabilityChartData(
+    accountability,
+    progress,
+  );
 
   return (
     <div className="max-w-6xl lg:grid lg:grid-cols-[minmax(0,1fr)_11rem] lg:gap-8">
@@ -60,7 +69,10 @@ export default async function OverviewPage() {
         </header>
 
         <section id="accountability" className="scroll-mt-20">
-          <AccountabilityCard summary={accountability} />
+          <AccountabilityCard
+            summary={accountability}
+            chartData={accountabilityChart}
+          />
         </section>
 
         <section
@@ -180,7 +192,13 @@ export default async function OverviewPage() {
   );
 }
 
-function AccountabilityCard({ summary }: { summary: AccountabilitySummary }) {
+function AccountabilityCard({
+  summary,
+  chartData,
+}: {
+  summary: AccountabilitySummary;
+  chartData: AccountabilityChartPoint[];
+}) {
   const tone =
     summary.status === "ON TRACK"
       ? "border-accent/40 text-accent"
@@ -228,6 +246,27 @@ function AccountabilityCard({ summary }: { summary: AccountabilitySummary }) {
           label="Today"
           value={`${summary.todayDone} Done · ${summary.todayRemaining} left`}
         />
+      </div>
+      <div className="mt-5 border-t border-border pt-4 text-zinc-100">
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <h3 className="text-sm font-medium">Progress vs target</h3>
+          <span className="text-xs text-muted">
+            {summary.debt} behind · {summary.requiredPerDay}/day to catch up
+          </span>
+        </div>
+        <div className="mt-3 h-52 sm:h-60">
+          <AccountabilityProgressChart
+            data={chartData}
+            total={summary.total}
+            debt={summary.debt}
+            requiredPerDay={summary.requiredPerDay}
+          />
+        </div>
+        <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-[11px] text-muted">
+          <span><span className="text-accent">━</span> Actual</span>
+          <span><span className="text-warn">━</span> Original target</span>
+          <span><span className="text-info">┄</span> Catch-up path</span>
+        </div>
       </div>
     </div>
   );
