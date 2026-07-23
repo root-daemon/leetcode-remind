@@ -54,7 +54,7 @@ export default async function TopicsPage() {
               />
             </div>
             <p className="text-xs text-muted mt-3 flex gap-3">
-              <span className="text-sky-300/80">{t.inProgress} doing</span>
+              <span className="text-info/80">{t.inProgress} doing</span>
               <span className="text-amber-300/80">{t.revisit} revisit</span>
               <span>{t.notStarted} todo</span>
             </p>

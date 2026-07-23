@@ -2,7 +2,8 @@ import { redirect } from "next/navigation";
 import { auth, signOut } from "@/lib/auth";
 import { ensureInitialSheet } from "@/lib/sheets/swap";
 import { NavLink } from "@/components/nav-link";
-import { DashboardShell } from "@/components/dashboard-shell";
+import { DashboardShell, NAV_ICONS } from "@/components/dashboard-shell";
+import { GradientText } from "@/components/ui/react-bits";
 
 export default async function DashboardLayout({
   children,
@@ -12,8 +13,6 @@ export default async function DashboardLayout({
   const session = await auth();
   if (!session?.user) redirect("/");
 
-  // First-run: if no sheet sources exist, attempt to seed from env. Silent on failure
-  // — settings page will surface the issue.
   try {
     await ensureInitialSheet(session.user.id);
   } catch {
@@ -22,28 +21,64 @@ export default async function DashboardLayout({
 
   const sidebar = (
     <>
-      <div className="px-2 py-3 mb-2">
-        <div className="text-sm font-semibold tracking-tight">DSA Tracker</div>
-        <div className="text-xs text-muted truncate">{session.user.email}</div>
+      <div className="mb-3 px-2 py-3">
+        <div className="text-sm font-semibold tracking-tight">
+          <GradientText>DSA Tracker</GradientText>
+        </div>
+        <div className="mt-0.5 truncate text-xs text-muted">
+          {session.user.email}
+        </div>
       </div>
 
-      <NavSection label="Your trail">
-        <NavLink href="/today">Today</NavLink>
-        <NavLink href="/roadmap">Roadmap</NavLink>
-        <NavLink href="/revision">Revision</NavLink>
+      <NavSection label="Study">
+        <NavLink href="/today" icon={NAV_ICONS.today}>
+          Today
+        </NavLink>
+        <NavLink href="/roadmap" icon={NAV_ICONS.roadmap}>
+          Roadmap
+        </NavLink>
+        <NavLink href="/revision" icon={NAV_ICONS.revision}>
+          Revision
+        </NavLink>
       </NavSection>
 
-      <NavSection label="Explore">
-        <NavLink href="/library">Library</NavLink>
-        <NavLink href="/coverage">Coverage</NavLink>
-        <NavLink href="/progress">Progress</NavLink>
+      <NavSection label="Library">
+        <NavLink href="/problems" icon={NAV_ICONS.problems}>
+          Problems
+        </NavLink>
+        <NavLink href="/topics" icon={NAV_ICONS.topics}>
+          Topics
+        </NavLink>
+        <NavLink href="/coverage" icon={NAV_ICONS.coverage}>
+          Coverage
+        </NavLink>
+      </NavSection>
+
+      <NavSection label="Progress">
+        <NavLink href="/overview" icon={NAV_ICONS.overview}>
+          Overview
+        </NavLink>
+        <NavLink href="/insights" icon={NAV_ICONS.insights}>
+          Insights
+        </NavLink>
+        <NavLink href="/calendar" icon={NAV_ICONS.calendar}>
+          Calendar
+        </NavLink>
+        <NavLink href="/history" icon={NAV_ICONS.history}>
+          History
+        </NavLink>
+        <NavLink href="/revision-map" icon={NAV_ICONS.revisionMap}>
+          Revision map
+        </NavLink>
       </NavSection>
 
       <NavSection label="Config">
-        <NavLink href="/settings">Settings</NavLink>
+        <NavLink href="/settings" icon={NAV_ICONS.settings}>
+          Settings
+        </NavLink>
       </NavSection>
 
-      <div className="mt-auto">
+      <div className="mt-auto pt-4">
         <form
           action={async () => {
             "use server";
@@ -52,7 +87,7 @@ export default async function DashboardLayout({
         >
           <button
             type="submit"
-            className="w-full text-left px-3 py-2 text-xs text-muted hover:text-zinc-200 rounded-md hover:bg-white/5 transition"
+            className="w-full rounded-xl px-3 py-2 text-left text-xs text-muted transition hover:bg-white/5 hover:text-zinc-200"
           >
             Sign out
           </button>
@@ -72,8 +107,8 @@ function NavSection({
   children: React.ReactNode;
 }) {
   return (
-    <div className="flex flex-col gap-0.5 mb-2">
-      <div className="px-3 pt-2 pb-1 text-[10px] font-medium uppercase tracking-wider text-muted/70">
+    <div className="mb-3 flex flex-col gap-0.5">
+      <div className="px-3 pb-1 pt-2 text-[10px] font-medium uppercase tracking-wider text-muted/80">
         {label}
       </div>
       {children}

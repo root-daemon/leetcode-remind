@@ -83,7 +83,7 @@ export default async function OverviewPage() {
             label="Done"
             value={`${overall.done}/${overall.total}`}
             sub={`${overall.percentDone.toFixed(1)}%`}
-            accent="#22c55e"
+            accent="#2dd4bf"
           />
           <StatCard
             label="In Progress"

@@ -11,8 +11,8 @@ export const STATUSES = [
 export type Status = (typeof STATUSES)[number];
 
 const STATUS_RING: Record<Status, string> = {
-  Done: "text-emerald-300 ring-emerald-500/30",
-  "In Progress": "text-sky-300 ring-sky-500/30",
+  Done: "text-accent ring-accent/30",
+  "In Progress": "text-info ring-sky-500/30",
   Revisit: "text-amber-300 ring-amber-500/30",
   "Not Started": "text-zinc-400 ring-zinc-500/20",
 };

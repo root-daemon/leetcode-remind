@@ -32,7 +32,7 @@ export default async function CalendarPage() {
           label="Longest streak"
           value={cal.longestStreak.toString()}
           sub="days"
-          accent="#22c55e"
+          accent="#2dd4bf"
         />
         <Stat
           label="Active days"
@@ -83,10 +83,10 @@ function Stat({
 
 function intensity(count: number): string {
   if (count === 0) return "bg-white/[0.04]";
-  if (count === 1) return "bg-emerald-900/70";
-  if (count <= 3) return "bg-emerald-700/80";
-  if (count <= 6) return "bg-emerald-500/90";
-  return "bg-emerald-400";
+  if (count === 1) return "bg-teal-900/70";
+  if (count <= 3) return "bg-teal-700/80";
+  if (count <= 6) return "bg-teal-500/90";
+  return "bg-accent";
 }
 
 const MONTH_NAMES = [
