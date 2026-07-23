@@ -22,21 +22,21 @@ import {
 // Theme palette — recharts renders SVG, so colors must be hex literals
 // (Tailwind classes don't reach chart internals). Mirrors tailwind.config.ts.
 const COLORS = {
-  done: "#22c55e",
-  inProgress: "#3b82f6",
+  done: "#2dd4bf",
+  inProgress: "#38bdf8",
   revisit: "#f59e0b",
   notStarted: "#3f3f46",
-  easy: "#22c55e",
+  easy: "#2dd4bf",
   medium: "#f59e0b",
-  hard: "#ef4444",
+  hard: "#f43f5e",
   unknown: "#52525b",
-  grid: "#1e1e22",
-  axis: "#7a7a82",
+  grid: "#1e2a3a",
+  axis: "#8b9bb0",
 } as const;
 
 const TOOLTIP_STYLE = {
-  backgroundColor: "#111114",
-  border: "1px solid #1e1e22",
+  backgroundColor: "#121a27",
+  border: "1px solid #1e2a3a",
   borderRadius: 8,
   fontSize: 12,
   color: "#e4e4e7",

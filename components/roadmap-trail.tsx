@@ -75,28 +75,148 @@ export function RoadmapTrail({ sections }: { sections: Section[] }) {
     container.scrollLeft = Math.max(0, nodeCenter - container.clientWidth / 2);
   }, [recommended]);
 
-  return <div className="space-y-5">
-    <header className="flex flex-wrap items-end justify-between gap-3"><div><div className="text-xs uppercase tracking-[.18em] text-emerald-300">Adventure roadmap</div><h1 className="mt-1 text-2xl font-semibold">The algorithm trail</h1><p className="mt-1 text-sm text-muted">Follow the recommended path, or explore any topic freely.</p></div><div className="rounded-lg border border-border bg-panel px-3 py-2 text-xs text-muted">🐕 marks your current stop</div></header>
+  return (
+    <div className="space-y-5">
+      <header className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <div className="text-xs font-medium uppercase tracking-[0.18em] text-accent">
+            Adventure roadmap
+          </div>
+          <h1 className="mt-1 text-2xl font-semibold tracking-tight sm:text-3xl">
+            The algorithm trail
+          </h1>
+          <p className="mt-1.5 text-sm text-muted">
+            Follow the recommended path, or explore any topic freely.
+          </p>
+        </div>
+        <div className="rounded-xl border border-border bg-panel px-3 py-2 text-xs text-muted">
+          Companion marks your current stop
+        </div>
+      </header>
 
-    <div ref={mapScrollRef} className="overflow-x-auto rounded-2xl border border-border bg-[#111416] p-3">
-      <svg
-        viewBox="0 0 1040 1010"
-        width="1040"
-        height="1010"
-        className="h-auto w-full min-w-[760px] md:min-w-[900px]"
-        role="img"
-        aria-label="DSA topic dependency roadmap"
+      <div
+        ref={mapScrollRef}
+        className="overflow-x-auto rounded-2xl border border-border bg-[#0d1524] p-3 shadow-[inset_0_0_60px_-20px_rgba(45,212,191,0.2)]"
       >
-        <defs><linearGradient id="trail" x1="0" y1="0" x2="0" y2="1"><stop stopColor="#6ee7b7" stopOpacity=".9"/><stop offset="1" stopColor="#475569" stopOpacity=".45"/></linearGradient></defs>
-        {EDGES.map(([from,to]) => { const a=NODES[from], b=NODES[to]; return <path key={`${from}-${to}`} d={`M ${a[1]+75} ${a[2]+64} C ${a[1]+75} ${(a[2]+b[2])/2}, ${b[1]+75} ${(a[2]+b[2])/2}, ${b[1]+75} ${b[2]}`} fill="none" stroke="url(#trail)" strokeWidth="4" strokeLinecap="round"/>; })}
-        {NODES.map(([label,x,y], index) => { const section=mapped[index]; const active=index===recommended; const complete=(section?.percentCovered??0)>=100; return <foreignObject key={label} x={x} y={y} width="170" height="82"><button onClick={() => openTopic(section)} className={`h-16 w-[158px] rounded-xl border px-3 text-left shadow-xl transition hover:-translate-y-0.5 ${active ? "border-emerald-300 bg-emerald-500/20 ring-4 ring-emerald-400/10" : complete ? "border-amber-300/50 bg-amber-400/15" : section ? "border-slate-500 bg-slate-800" : "border-slate-700 bg-slate-900 opacity-45"}`}><span className="flex items-center justify-between gap-2 text-xs font-semibold text-white"><span>{label}</span>{active && <span>🐕</span>}</span><span className="mt-2 block h-1.5 overflow-hidden rounded-full bg-black/30"><span className={`block h-full ${complete ? "bg-amber-300" : "bg-emerald-400"}`} style={{width:`${section?.percentCovered??0}%`}}/></span><span className="mt-1 block text-[10px] text-slate-300">{section ? `${section.covered}/${section.total} covered` : "Not in your sheet"}</span></button></foreignObject>; })}
-      </svg>
+        <svg
+          viewBox="0 0 1040 1010"
+          width="1040"
+          height="1010"
+          className="h-auto w-full min-w-[760px] md:min-w-[900px]"
+          role="img"
+          aria-label="DSA topic dependency roadmap"
+        >
+          <defs>
+            <linearGradient id="trail" x1="0" y1="0" x2="0" y2="1">
+              <stop stopColor="#2dd4bf" stopOpacity=".9" />
+              <stop offset="1" stopColor="#f59e0b" stopOpacity=".35" />
+            </linearGradient>
+          </defs>
+          {EDGES.map(([from, to]) => {
+            const a = NODES[from];
+            const b = NODES[to];
+            return (
+              <path
+                key={`${from}-${to}`}
+                d={`M ${a[1] + 75} ${a[2] + 64} C ${a[1] + 75} ${(a[2] + b[2]) / 2}, ${b[1] + 75} ${(a[2] + b[2]) / 2}, ${b[1] + 75} ${b[2]}`}
+                fill="none"
+                stroke="url(#trail)"
+                strokeWidth="4"
+                strokeLinecap="round"
+              />
+            );
+          })}
+          {NODES.map(([label, x, y], index) => {
+            const section = mapped[index];
+            const active = index === recommended;
+            const complete = (section?.percentCovered ?? 0) >= 100;
+            return (
+              <foreignObject key={label} x={x} y={y} width="170" height="82">
+                <button
+                  onClick={() => openTopic(section)}
+                  className={`h-16 w-[158px] rounded-xl border px-3 text-left shadow-xl transition hover:-translate-y-0.5 ${
+                    active
+                      ? "border-accent bg-accent/20 ring-4 ring-accent/10"
+                      : complete
+                        ? "border-warn/50 bg-warn/15"
+                        : section
+                          ? "border-slate-500 bg-slate-800/90"
+                          : "border-slate-700 bg-slate-900 opacity-45"
+                  }`}
+                >
+                  <span className="flex items-center justify-between gap-2 text-xs font-semibold text-white">
+                    <span>{label}</span>
+                    {active && <span aria-hidden>◆</span>}
+                  </span>
+                  <span className="mt-2 block h-1.5 overflow-hidden rounded-full bg-black/30">
+                    <span
+                      className={`block h-full ${complete ? "bg-warn" : "bg-accent"}`}
+                      style={{ width: `${section?.percentCovered ?? 0}%` }}
+                    />
+                  </span>
+                  <span className="mt-1 block text-[10px] text-slate-300">
+                    {section
+                      ? `${section.covered}/${section.total} covered`
+                      : "Not in your sheet"}
+                  </span>
+                </button>
+              </foreignObject>
+            );
+          })}
+        </svg>
+      </div>
+
+      <p className="-mt-3 text-center text-[11px] text-muted md:hidden">
+        Swipe sideways to explore the full roadmap.
+      </p>
+
+      <div className="space-y-2 md:hidden">
+        {mapped.map((section, index) => {
+          if (!section) return null;
+          const active = index === recommended;
+          return (
+            <button
+              key={section.topic}
+              onClick={() => openTopic(section)}
+              className={`relative flex w-full items-center gap-3 rounded-xl border p-3 text-left ${
+                active
+                  ? "border-accent/50 bg-accent/10"
+                  : "border-border bg-panel"
+              }`}
+            >
+              <span className="grid h-9 w-9 place-items-center rounded-full bg-bg text-sm">
+                {active ? "◆" : index + 1}
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block font-medium">{section.topic}</span>
+                <span className="text-xs text-muted">
+                  {section.covered}/{section.total} covered
+                </span>
+              </span>
+              <span className="text-xs text-accent">
+                {section.percentCovered.toFixed(0)}%
+              </span>
+            </button>
+          );
+        })}
+      </div>
+
+      {unmapped.length > 0 && (
+        <section className="rounded-2xl border border-border bg-panel p-4">
+          <h2 className="text-sm font-medium">Additional topics</h2>
+          <div className="mt-2 flex flex-wrap gap-2">
+            {unmapped.map((section) => (
+              <button
+                key={section.topic}
+                onClick={() => openTopic(section)}
+                className="rounded-full border border-border px-3 py-1.5 text-xs text-muted hover:border-accent/40 hover:text-white"
+              >
+                {section.topic} · {section.covered}/{section.total}
+              </button>
+            ))}
+          </div>
+        </section>
+      )}
     </div>
-
-    <p className="-mt-3 text-center text-[11px] text-muted md:hidden">Swipe sideways to explore the full roadmap.</p>
-
-    <div className="space-y-2 md:hidden">{mapped.map((section,index) => { if(!section) return null; const active=index===recommended; return <button key={section.topic} onClick={()=>openTopic(section)} className={`relative flex w-full items-center gap-3 rounded-xl border p-3 text-left ${active ? "border-emerald-400/50 bg-emerald-500/10" : "border-border bg-panel"}`}><span className="grid h-9 w-9 place-items-center rounded-full bg-bg text-sm">{active ? "🐕" : index+1}</span><span className="min-w-0 flex-1"><span className="block font-medium">{section.topic}</span><span className="text-xs text-muted">{section.covered}/{section.total} covered</span></span><span className="text-xs text-emerald-300">{section.percentCovered.toFixed(0)}%</span></button>; })}</div>
-
-    {unmapped.length > 0 && <section className="rounded-xl border border-border bg-panel p-4"><h2 className="text-sm font-medium">Additional topics</h2><div className="mt-2 flex flex-wrap gap-2">{unmapped.map((section)=><button key={section.topic} onClick={()=>openTopic(section)} className="rounded-full border border-border px-3 py-1.5 text-xs text-muted hover:text-white">{section.topic} · {section.covered}/{section.total}</button>)}</div></section>}
-  </div>;
+  );
 }

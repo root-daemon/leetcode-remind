@@ -23,6 +23,9 @@ import {
   type AccountabilityChartPoint,
   type AccountabilitySummary,
 } from "@/lib/accountability";
+import { PageHeader } from "@/components/ui/page-header";
+import { Panel } from "@/components/ui/panel";
+import { BentoGrid, BentoGridItem } from "@/components/ui/aceternity";
 
 export const dynamic = "force-dynamic";
 
@@ -48,25 +51,18 @@ export default async function OverviewPage() {
   );
 
   return (
-    <div className="max-w-6xl lg:grid lg:grid-cols-[minmax(0,1fr)_11rem] lg:gap-8">
-      <div className="space-y-6 min-w-0">
-        <header className="flex items-baseline justify-between gap-4 flex-wrap">
-          <div>
-            <h1 className="text-xl sm:text-2xl font-semibold tracking-tight">
-              Overview
-            </h1>
-            <p className="text-sm text-muted mt-1">
-              {active.sheetTitle} ·{" "}
-              <span className="text-zinc-400">{active.trackerTabName}</span>
-            </p>
-          </div>
-          <Link
-            href="/roadmap"
-            className="text-xs text-info hover:underline shrink-0"
-          >
-            Open roadmap →
-          </Link>
-        </header>
+    <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_11rem] lg:gap-8">
+      <div className="min-w-0 space-y-6">
+        <PageHeader
+          eyebrow="Progress"
+          title="Overview"
+          description={`${active.sheetTitle ?? "Sheet"} · ${active.trackerTabName}`}
+          actions={
+            <Link href="/roadmap" className="shrink-0 text-xs text-info hover:underline">
+              Open roadmap →
+            </Link>
+          }
+        />
 
         <section id="accountability" className="scroll-mt-20">
           <AccountabilityCard
@@ -75,97 +71,96 @@ export default async function OverviewPage() {
           />
         </section>
 
-        <section
-          id="stats"
-          className="grid grid-cols-2 md:grid-cols-4 gap-3 scroll-mt-20"
-        >
-          <StatCard
-            label="Done"
-            value={`${overall.done}/${overall.total}`}
-            sub={`${overall.percentDone.toFixed(1)}%`}
-            accent="#22c55e"
-          />
-          <StatCard
-            label="In Progress"
-            value={overall.inProgress.toString()}
-            accent="#3b82f6"
-          />
-          <StatCard
-            label="Revisit"
-            value={overall.revisit.toString()}
-            accent="#f59e0b"
-          />
-          <Link href="/calendar" className="block">
-            <StatCard
-              label="Streak"
-              value={`🔥 ${streak}`}
-              sub="days · view calendar"
+        <section id="stats" className="scroll-mt-20">
+          <BentoGrid className="md:auto-rows-[10rem] md:grid-cols-4">
+            <BentoGridItem
+              className="md:col-span-1"
+              title={`${overall.done}/${overall.total}`}
+              description={`${overall.percentDone.toFixed(1)}% done`}
+              header={<div className="text-xs text-muted">Done</div>}
             />
-          </Link>
-        </section>
-
-        <section
-          id="progress"
-          className="rounded-xl border border-border bg-panel p-4 sm:p-5 scroll-mt-20"
-        >
-          <div className="flex items-baseline justify-between mb-3 gap-3">
-            <h2 className="text-sm font-medium tracking-tight">
-              Progress over time
-            </h2>
-            <Link
-              href="/insights"
-              className="text-xs text-info hover:underline shrink-0"
-            >
-              More insights →
+            <BentoGridItem
+              className="md:col-span-1"
+              title={overall.inProgress.toString()}
+              description="Currently solving"
+              header={<div className="text-xs text-info">In Progress</div>}
+            />
+            <BentoGridItem
+              className="md:col-span-1"
+              title={overall.revisit.toString()}
+              description="Need another pass"
+              header={<div className="text-xs text-warn">Revisit</div>}
+            />
+            <Link href="/calendar" className="block md:col-span-1">
+              <BentoGridItem
+                title={`${streak}`}
+                description="days · view calendar"
+                header={<div className="text-xs text-accent">Streak</div>}
+              />
             </Link>
-          </div>
-          <div className="h-48 sm:h-56">
-            <ProgressLineChart data={progress} />
-          </div>
+          </BentoGrid>
         </section>
 
-        <section
-          id="per-topic"
-          className="rounded-xl border border-border bg-panel p-4 sm:p-5 scroll-mt-20"
-        >
-          <div className="flex items-baseline justify-between mb-3">
-            <h2 className="text-sm font-medium tracking-tight">
-              Per-topic progress
-            </h2>
-            <span className="text-xs text-muted">weakest first</span>
-          </div>
-          <div className="space-y-2.5">
-            {topics.map((t) => (
+        <section id="progress" className="scroll-mt-20">
+          <Panel className="p-4 sm:p-5">
+            <div className="mb-3 flex items-baseline justify-between gap-3">
+              <h2 className="text-sm font-medium tracking-tight">
+                Progress over time
+              </h2>
               <Link
-                key={t.topic}
-                href={`/topics/${slugifyTopic(t.topic)}`}
-                className="block group"
+                href="/insights"
+                className="shrink-0 text-xs text-info hover:underline"
               >
-                <div className="flex justify-between text-sm gap-3">
-                  <span className="text-zinc-200 group-hover:text-white truncate">
-                    {t.topic}
-                  </span>
-                  <span className="text-muted text-xs shrink-0">
-                    {t.done}/{t.total} ·{" "}
-                    <span className="text-zinc-300">
-                      {t.percentDone.toFixed(0)}%
-                    </span>
-                  </span>
-                </div>
-                <div className="h-1.5 mt-1 bg-border rounded-full overflow-hidden">
-                  <div
-                    className="h-full bg-accent transition-[width] duration-500"
-                    style={{ width: `${t.percentDone}%` }}
-                  />
-                </div>
+                More insights →
               </Link>
-            ))}
-          </div>
+            </div>
+            <div className="h-48 sm:h-56">
+              <ProgressLineChart data={progress} />
+            </div>
+          </Panel>
+        </section>
+
+        <section id="per-topic" className="scroll-mt-20">
+          <Panel className="p-4 sm:p-5">
+            <div className="mb-3 flex items-baseline justify-between">
+              <h2 className="text-sm font-medium tracking-tight">
+                Per-topic progress
+              </h2>
+              <span className="text-xs text-muted">weakest first</span>
+            </div>
+            <div className="space-y-2.5">
+              {topics.map((t) => (
+                <Link
+                  key={t.topic}
+                  href={`/topics/${slugifyTopic(t.topic)}`}
+                  className="group block"
+                >
+                  <div className="flex justify-between gap-3 text-sm">
+                    <span className="truncate text-zinc-200 group-hover:text-white">
+                      {t.topic}
+                    </span>
+                    <span className="shrink-0 text-xs text-muted">
+                      {t.done}/{t.total} ·{" "}
+                      <span className="text-zinc-300">
+                        {t.percentDone.toFixed(0)}%
+                      </span>
+                    </span>
+                  </div>
+                  <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-border">
+                    <div
+                      className="h-full bg-accent transition-[width] duration-500"
+                      style={{ width: `${t.percentDone}%` }}
+                    />
+                  </div>
+                </Link>
+              ))}
+            </div>
+          </Panel>
         </section>
 
         <section
           id="revisit"
-          className="grid grid-cols-1 lg:grid-cols-2 gap-3 scroll-mt-20"
+          className="grid scroll-mt-20 grid-cols-1 gap-3 lg:grid-cols-2"
         >
           <ProblemListCard
             title="Revisit today"
@@ -173,7 +168,7 @@ export default async function OverviewPage() {
             accent="#f59e0b"
           />
           <div id="next-up" className="scroll-mt-20">
-            <ProblemListCard title="Next up" rows={nextUp} accent="#3b82f6" />
+            <ProblemListCard title="Next up" rows={nextUp} accent="#38bdf8" />
           </div>
         </section>
       </div>
@@ -213,13 +208,13 @@ function AccountabilityCard({
         : `${summary.inactivityDays} day${summary.inactivityDays === 1 ? "" : "s"} since last Done`;
 
   return (
-    <div className={`rounded-xl border bg-panel p-4 sm:p-5 ${tone}`}>
+    <div className={`rounded-2xl border bg-panel/90 p-4 sm:p-5 ${tone}`}>
       <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
         <div>
           <div className="text-[11px] font-semibold uppercase tracking-wider">
             {summary.status}
           </div>
-          <h2 className="mt-1 text-lg sm:text-xl font-semibold tracking-tight text-zinc-100">
+          <h2 className="mt-1 text-lg font-semibold tracking-tight text-zinc-100 sm:text-xl">
             Finish all {summary.total} by {formatDate(summary.targetDate)}
           </h2>
           <p className="mt-1 text-sm text-muted">
@@ -227,7 +222,7 @@ function AccountabilityCard({
             {summary.requiredPerDay}/day required
           </p>
         </div>
-        <div className="grid grid-cols-3 gap-2 text-center min-w-full sm:min-w-[22rem]">
+        <div className="grid min-w-full grid-cols-3 gap-2 text-center sm:min-w-[22rem]">
           <Metric label="Done" value={`${summary.done}/${summary.total}`} />
           <Metric
             label="Behind"
@@ -304,31 +299,6 @@ function formatDate(iso: string) {
   });
 }
 
-function StatCard({
-  label,
-  value,
-  sub,
-  accent,
-}: {
-  label: string;
-  value: string;
-  sub?: string;
-  accent?: string;
-}) {
-  return (
-    <div className="rounded-xl border border-border bg-panel p-4">
-      <div className="text-xs text-muted">{label}</div>
-      <div
-        className="text-xl sm:text-2xl font-semibold mt-1"
-        style={accent ? { color: accent } : undefined}
-      >
-        {value}
-      </div>
-      {sub && <div className="text-xs text-muted mt-0.5">{sub}</div>}
-    </div>
-  );
-}
-
 function ProblemListCard({
   title,
   rows,
@@ -345,9 +315,9 @@ function ProblemListCard({
   accent: string;
 }) {
   return (
-    <div className="rounded-xl border border-border bg-panel p-4 sm:p-5">
+    <Panel className="p-4 sm:p-5">
       <h2
-        className="text-sm font-medium tracking-tight mb-3"
+        className="mb-3 text-sm font-medium tracking-tight"
         style={{ color: accent }}
       >
         {title}
@@ -369,14 +339,14 @@ function ProblemListCard({
                       href={url}
                       target="_blank"
                       rel="noreferrer"
-                      className="text-zinc-100 hover:text-info hover:underline truncate block"
+                      className="block truncate text-zinc-100 hover:text-info hover:underline"
                     >
                       {p.question}
                     </a>
                   ) : (
-                    <span className="truncate block">{p.question}</span>
+                    <span className="block truncate">{p.question}</span>
                   )}
-                  <p className="text-[11px] text-muted truncate">{p.topic}</p>
+                  <p className="truncate text-[11px] text-muted">{p.topic}</p>
                 </div>
                 <DifficultyChip value={p.difficulty} />
               </li>
@@ -384,23 +354,20 @@ function ProblemListCard({
           })}
         </ul>
       )}
-    </div>
+    </Panel>
   );
 }
 
 function NoSheet() {
   return (
     <div className="max-w-xl">
-      <h1 className="text-xl sm:text-2xl font-semibold tracking-tight">
-        No sheet linked
-      </h1>
-      <p className="text-sm text-muted mt-2">
-        Set a Google Sheet source in{" "}
-        <Link href="/settings" className="text-info hover:underline">
-          Settings
-        </Link>
-        .
-      </p>
+      <PageHeader
+        title="No sheet linked"
+        description="Set a Google Sheet source in Settings."
+      />
+      <Link href="/settings" className="text-sm text-info hover:underline">
+        Open Settings →
+      </Link>
     </div>
   );
 }

@@ -9,19 +9,18 @@ export default async function CalendarPage() {
   const cal = await getCalendarData(session.user.id);
 
   return (
-    <div className="max-w-6xl space-y-6">
-      <header>
-        <h1 className="text-xl sm:text-2xl font-semibold tracking-tight">
-          Calendar
-        </h1>
-        <p className="text-sm text-muted mt-1">
+    <div className="space-y-6">
+      <div>
+        <div className="text-xs font-medium uppercase tracking-[0.18em] text-accent">Progress</div>
+        <h1 className="mt-1 text-2xl font-semibold tracking-tight sm:text-3xl">Calendar</h1>
+        <p className="mt-1.5 text-sm text-muted">
           Activity by day in{" "}
           <span className="text-zinc-300">{cal.timezone}</span>. One square per
           day; brighter = more status changes.
         </p>
-      </header>
+      </div>
 
-      <section className="grid grid-cols-2 md:grid-cols-4 gap-3">
+      <section className="grid grid-cols-2 gap-3 md:grid-cols-4">
         <Stat
           label="Current streak"
           value={`🔥 ${cal.currentStreak}`}
@@ -32,7 +31,7 @@ export default async function CalendarPage() {
           label="Longest streak"
           value={cal.longestStreak.toString()}
           sub="days"
-          accent="#22c55e"
+          accent="#2dd4bf"
         />
         <Stat
           label="Active days"
@@ -46,7 +45,7 @@ export default async function CalendarPage() {
         />
       </section>
 
-      <section className="rounded-xl border border-border bg-panel p-4 sm:p-5 overflow-x-auto">
+      <section className="rounded-2xl border border-border bg-panel p-4 sm:p-5 overflow-x-auto">
         <Heatmap days={cal.days} today={cal.today} />
         <Legend />
       </section>
@@ -68,7 +67,7 @@ function Stat({
   accent?: string;
 }) {
   return (
-    <div className="rounded-xl border border-border bg-panel p-4">
+    <div className="rounded-2xl border border-border bg-panel p-4">
       <div className="text-xs text-muted">{label}</div>
       <div
         className="text-2xl font-semibold mt-1"
@@ -83,10 +82,10 @@ function Stat({
 
 function intensity(count: number): string {
   if (count === 0) return "bg-white/[0.04]";
-  if (count === 1) return "bg-emerald-900/70";
-  if (count <= 3) return "bg-emerald-700/80";
-  if (count <= 6) return "bg-emerald-500/90";
-  return "bg-emerald-400";
+  if (count === 1) return "bg-teal-900/70";
+  if (count <= 3) return "bg-teal-700/80";
+  if (count <= 6) return "bg-teal-500/90";
+  return "bg-accent";
 }
 
 const MONTH_NAMES = [
@@ -286,7 +285,7 @@ function MonthCard({
   while (cells.length % 7 !== 0) cells.push(null);
 
   return (
-    <div className="rounded-xl border border-border bg-panel p-4">
+    <div className="rounded-2xl border border-border bg-panel p-4">
       <div className="flex items-baseline justify-between mb-3">
         <h3 className="font-medium text-sm">{title}</h3>
         <span className="text-xs text-muted">

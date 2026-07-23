@@ -2,12 +2,16 @@
 
 import { useState, useTransition } from "react";
 import type { ReviewItem } from "@/db/schema";
+import { CardSpotlight } from "@/components/ui/aceternity";
+import { FadeContent, StaggerList } from "@/components/ui/react-bits";
+import { Panel } from "@/components/ui/panel";
+import { cn } from "@/lib/utils";
 
 const RATINGS = [
-  ["again", "Again"],
-  ["hard", "Hard"],
-  ["good", "Good"],
-  ["easy", "Easy"],
+  ["again", "Again", "border-danger/40 text-rose-300 hover:bg-danger/10"],
+  ["hard", "Hard", "border-warn/40 text-amber-300 hover:bg-warn/10"],
+  ["good", "Good", "border-accent/40 text-accent hover:bg-accent/10"],
+  ["easy", "Easy", "border-info/40 text-info hover:bg-info/10"],
 ] as const;
 
 export function ReviewCards({ initialItems }: { initialItems: ReviewItem[] }) {
@@ -37,10 +41,10 @@ export function ReviewCards({ initialItems }: { initialItems: ReviewItem[] }) {
 
   if (items.length === 0) {
     return (
-      <div className="rounded-xl border border-border bg-panel p-4 sm:p-5">
+      <Panel className="p-4 sm:p-5">
         <h2 className="text-sm font-medium tracking-tight">Due reviews</h2>
         <p className="mt-2 text-sm text-muted">No due reviews right now.</p>
-      </div>
+      </Panel>
     );
   }
 
@@ -50,40 +54,44 @@ export function ReviewCards({ initialItems }: { initialItems: ReviewItem[] }) {
         <h2 className="text-sm font-medium tracking-tight">Due reviews</h2>
         <span className="text-xs text-muted">{items.length} picked</span>
       </div>
-      {items.map((item) => (
-        <article
-          key={item.id}
-          className="rounded-xl border border-border bg-panel p-4 sm:p-5"
-        >
-          <div className="flex items-start justify-between gap-4">
-            <div className="min-w-0">
-              <div className="text-[11px] uppercase tracking-wider text-muted">
-                {item.itemType} · {item.topic ?? "Uncategorized"}
+      <StaggerList className="space-y-3">
+        {items.map((item) => (
+          <FadeContent key={item.id}>
+            <CardSpotlight className="p-4 sm:p-5" color="#152033">
+              <div className="flex items-start justify-between gap-4">
+                <div className="min-w-0">
+                  <div className="font-mono text-[11px] uppercase tracking-wider text-muted">
+                    {item.itemType} · {item.topic ?? "Uncategorized"}
+                  </div>
+                  <h3 className="mt-1 text-base font-semibold tracking-tight text-zinc-100">
+                    {item.title}
+                  </h3>
+                  <p className="mt-1 text-xs text-muted">
+                    Due {new Date(item.dueDate).toLocaleDateString()} · interval{" "}
+                    {item.intervalDays}d · ease {(item.ease / 100).toFixed(2)} ·
+                    lapses {item.lapses}
+                  </p>
+                </div>
               </div>
-              <h3 className="mt-1 text-base font-semibold tracking-tight text-zinc-100">
-                {item.title}
-              </h3>
-              <p className="mt-1 text-xs text-muted">
-                Due {new Date(item.dueDate).toLocaleDateString()} · interval{" "}
-                {item.intervalDays}d · ease {(item.ease / 100).toFixed(2)} ·{" "}
-                lapses {item.lapses}
-              </p>
-            </div>
-          </div>
-          <div className="mt-4 grid grid-cols-2 sm:grid-cols-4 gap-2">
-            {RATINGS.map(([value, label]) => (
-              <button
-                key={value}
-                onClick={() => rate(item.id, value)}
-                disabled={pendingId === item.id}
-                className="rounded-md border border-border px-3 py-2 text-sm hover:bg-white/5 disabled:opacity-50"
-              >
-                {label}
-              </button>
-            ))}
-          </div>
-        </article>
-      ))}
+              <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
+                {RATINGS.map(([value, label, styles]) => (
+                  <button
+                    key={value}
+                    onClick={() => rate(item.id, value)}
+                    disabled={pendingId === item.id}
+                    className={cn(
+                      "rounded-xl border px-3 py-2 text-sm transition disabled:opacity-50",
+                      styles,
+                    )}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+            </CardSpotlight>
+          </FadeContent>
+        ))}
+      </StaggerList>
       {error && <p className="text-xs text-danger">{error}</p>}
     </div>
   );

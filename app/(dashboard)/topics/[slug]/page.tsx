@@ -10,6 +10,7 @@ import {
   matchesTrailTopic,
   trailTopicFromSlug,
 } from "@/lib/problems/trail-topics";
+import { PageHeader } from "@/components/ui/page-header";
 
 export const dynamic = "force-dynamic";
 
@@ -36,24 +37,27 @@ export default async function TopicDetailPage({
 
   const rows = all
     .filter((r) =>
-      trailTopic ? matchesTrailTopic(r.topic ?? "", trailTopic) : r.topic === exactTopic,
+      trailTopic
+        ? matchesTrailTopic(r.topic ?? "", trailTopic)
+        : r.topic === exactTopic,
     )
     .sort((a, b) => (a.sheetRowIndex ?? 0) - (b.sheetRowIndex ?? 0));
   if (rows.length === 0) notFound();
   const sourceTopics = new Set(rows.map((row) => row.topic).filter(Boolean));
 
   return (
-    <div className="max-w-7xl">
-      <header className="mb-5">
-        <h1 className="text-xl sm:text-2xl font-semibold tracking-tight">
-          {topic}
-        </h1>
-        <p className="text-sm text-muted mt-1">
-          {rows.length} problems
-          {sourceTopics.size > 1 ? ` across ${sourceTopics.size} topics` : ""}
-        </p>
-      </header>
-      <ProblemTable rows={rows} indexMode={sourceTopics.size > 1 ? "global" : "topic"} />
+    <div>
+      <PageHeader
+        eyebrow="Topic"
+        title={topic}
+        description={`${rows.length} problems${
+          sourceTopics.size > 1 ? ` across ${sourceTopics.size} topics` : ""
+        }`}
+      />
+      <ProblemTable
+        rows={rows}
+        indexMode={sourceTopics.size > 1 ? "global" : "topic"}
+      />
     </div>
   );
 }

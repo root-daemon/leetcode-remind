@@ -4,6 +4,7 @@ import { problems } from "@/db/schema";
 import { eq } from "drizzle-orm";
 import { getActiveSheetForUser } from "@/lib/notifications/stats";
 import { ProblemTable } from "@/components/problem-table";
+import { PageHeader } from "@/components/ui/page-header";
 
 export const dynamic = "force-dynamic";
 
@@ -23,17 +24,12 @@ export default async function ProblemsPage() {
     .orderBy(problems.sheetRowIndex);
 
   return (
-    <div className="max-w-7xl">
-      <header className="mb-5">
-        <h1 className="text-xl sm:text-2xl font-semibold tracking-tight">
-          Problems
-        </h1>
-        <p className="text-sm text-muted mt-1">
-          {rows.length} synced from{" "}
-          <span className="text-zinc-300">{active.sheetTitle}</span>. Numbered
-          globally (1–{rows.length}) in sheet order.
-        </p>
-      </header>
+    <div>
+      <PageHeader
+        eyebrow="Library"
+        title="Problems"
+        description={`${rows.length} synced from ${active.sheetTitle ?? "your sheet"}. Numbered globally (1–${rows.length}) in sheet order.`}
+      />
       <ProblemTable rows={rows} indexMode="global" />
     </div>
   );

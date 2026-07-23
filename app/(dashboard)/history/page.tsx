@@ -22,13 +22,15 @@ export default async function HistoryPage() {
     .limit(30);
 
   return (
-    <div className="max-w-4xl">
-      <h1 className="text-xl sm:text-2xl font-semibold tracking-tight mb-5">
-        Email history
-      </h1>
-      <div className="rounded-xl border border-border bg-panel overflow-x-auto">
-        <table className="w-full text-sm min-w-[640px]">
-          <thead className="bg-white/[0.02] text-left text-xs uppercase tracking-wide text-muted">
+    <div>
+      <div className="mb-5">
+        <div className="text-xs font-medium uppercase tracking-[0.18em] text-accent">Progress</div>
+        <h1 className="mt-1 text-2xl font-semibold tracking-tight sm:text-3xl">Email history</h1>
+        <p className="mt-1.5 text-sm text-muted">Recent reminder delivery log.</p>
+      </div>
+      <div className="overflow-x-auto rounded-2xl border border-border bg-panel/80">
+        <table className="w-full min-w-[640px] text-sm">
+          <thead className="bg-white/[0.02] text-left font-mono text-[11px] uppercase tracking-wide text-muted">
             <tr>
               <th className="px-3 py-2 font-medium">Sent</th>
               <th className="px-3 py-2 font-medium">Subject</th>

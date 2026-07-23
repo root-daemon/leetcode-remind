@@ -4,12 +4,21 @@
 
 :root {
   color-scheme: dark;
+  --bg: #0b1220;
+  --panel: #121a27;
+  --border: #1e2a3a;
+  --muted: #8b9bb0;
+  --accent: #2dd4bf;
+  --warn: #f59e0b;
+  --danger: #f43f5e;
+  --info: #38bdf8;
+  --foreground: #e8eef7;
 }
 
 html,
 body {
-  background: #0a0a0b;
-  color: #ededed;
+  background: var(--bg);
+  color: var(--foreground);
 }
 
 body {
@@ -21,11 +30,17 @@ body {
   height: 10px;
 }
 ::-webkit-scrollbar-thumb {
-  background: #2a2a30;
+  background: #243044;
   border-radius: 6px;
 }
 ::-webkit-scrollbar-track {
   background: transparent;
+}
+
+@layer utilities {
+  .text-balance {
+    text-wrap: balance;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

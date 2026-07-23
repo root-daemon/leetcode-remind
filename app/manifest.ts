@@ -7,8 +7,8 @@ export default function manifest(): MetadataRoute.Manifest {
     description: "Personal DSA revision tracker + reminders",
     start_url: "/",
     display: "standalone",
-    background_color: "#0a0a0a",
-    theme_color: "#0a0a0a",
+    background_color: "#0b1220",
+    theme_color: "#0b1220",
     icons: [
       {
         src: "/icon-192.png",

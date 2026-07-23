@@ -127,7 +127,7 @@ export default function CompanionScene({
   celebrate?: number;
 }) {
   return (
-    <div className="h-56 w-full overflow-hidden rounded-xl bg-gradient-to-b from-rose-950/25 via-emerald-950/35 to-amber-950/25">
+    <div className="h-56 w-full overflow-hidden rounded-xl bg-gradient-to-b from-rose-950/25 via-teal-950/35 to-amber-950/25">
       <Canvas camera={{ position: [3.35, 2.15, 4.65], fov: 36 }} dpr={[1, 1.5]}>
         <ambientLight intensity={1.75} />
         <directionalLight position={[3, 5, 4]} intensity={2.35} castShadow />

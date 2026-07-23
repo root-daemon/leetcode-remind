@@ -30,11 +30,19 @@ export default async function SettingsPage() {
     .limit(1);
 
   return (
-    <div className="max-w-5xl lg:grid lg:grid-cols-[minmax(0,1fr)_11rem] lg:gap-8">
+    <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_11rem] lg:gap-8">
       <div className="min-w-0">
-        <h1 className="text-xl sm:text-2xl font-semibold tracking-tight mb-5">
-          Settings
-        </h1>
+        <div className="mb-5">
+          <div className="text-xs font-medium uppercase tracking-[0.18em] text-accent">
+            Config
+          </div>
+          <h1 className="mt-1 text-2xl font-semibold tracking-tight sm:text-3xl">
+            Settings
+          </h1>
+          <p className="mt-1.5 text-sm text-muted">
+            Sheet source, reminders, and account.
+          </p>
+        </div>
         <SettingsClient
           initialSheet={{
             active,
