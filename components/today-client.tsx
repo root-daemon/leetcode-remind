@@ -54,6 +54,12 @@ type TodayData = {
     inventory: Array<{ itemKey: string; equipped: boolean }>;
     catalog: ReadonlyArray<{ key: string; name: string; category: string; price: number }>;
     achievements: Array<{ key: string; label: string; detail: string; unlocked: boolean }>;
+    reconciliation?: {
+      backfilled: number;
+      syncedItems: number;
+      covered: number;
+      alreadyCredited: number;
+    };
   };
 };
 
@@ -118,6 +124,15 @@ export function TodayClient({ initial }: { initial: TodayData }) {
           {error}
         </div>
       )}
+
+      {data.companion.reconciliation &&
+        data.companion.reconciliation.backfilled > 0 && (
+          <div className="rounded-xl border border-accent/30 bg-accent/10 px-4 py-3 text-sm text-ink">
+            Credited {data.companion.reconciliation.backfilled} previously solved
+            problem{data.companion.reconciliation.backfilled === 1 ? "" : "s"} toward
+            companion bond and treats.
+          </div>
+        )}
 
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1.45fr)_minmax(19rem,.75fr)]">
         <FadeContent>

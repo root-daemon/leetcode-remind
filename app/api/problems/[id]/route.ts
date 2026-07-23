@@ -5,6 +5,7 @@ import { db } from "@/db";
 import { activityLog, problems } from "@/db/schema";
 import { eq } from "drizzle-orm";
 import { pushProblemPatch } from "@/lib/sheets/push";
+import { syncAssignmentsForSolvedProblem } from "@/lib/study/reconcile";
 
 const patchSchema = z.object({
   status: z
@@ -66,5 +67,17 @@ export async function PATCH(
     .from(problems)
     .where(eq(problems.id, id))
     .limit(1);
-  return NextResponse.json({ ok: true, problem: after });
+
+  let companion = { credited: false, syncedItems: 0 };
+  if (
+    after &&
+    parsed.data.status &&
+    ["done", "revisit"].includes(parsed.data.status.toLowerCase())
+  ) {
+    companion = await syncAssignmentsForSolvedProblem(session.user.id, id, {
+      source: "problems_api",
+    });
+  }
+
+  return NextResponse.json({ ok: true, problem: after, companion });
 }
