@@ -36,8 +36,8 @@ export type EmailData = {
 };
 
 const card: React.CSSProperties = {
-  background: "#111114",
-  border: "1px solid #1e1e22",
+  background: "#121a27",
+  border: "1px solid #1e2a3a",
   borderRadius: 8,
   padding: 16,
   marginBottom: 12,
@@ -50,7 +50,7 @@ function Bar({ pct }: { pct: number }) {
       style={{
         width: "100%",
         height: 6,
-        background: "#1e1e22",
+        background: "#1e2a3a",
         borderRadius: 3,
         overflow: "hidden",
         marginTop: 4,
@@ -60,7 +60,7 @@ function Bar({ pct }: { pct: number }) {
         style={{
           width: `${width}%`,
           height: "100%",
-          background: "#22c55e",
+          background: "#2dd4bf",
         }}
       />
     </div>
@@ -98,7 +98,7 @@ export function DailyEmail(data: EmailData) {
       <Preview>{`DSA · ${accountability.status} · ${accountability.unfinished} left · ${accountability.requiredPerDay}/day`}</Preview>
       <Body
         style={{
-          background: "#0a0a0b",
+          background: "#0b1220",
           color: "#ededed",
           fontFamily: "Inter, system-ui, sans-serif",
           padding: 24,
@@ -118,7 +118,7 @@ export function DailyEmail(data: EmailData) {
                 margin: "0 0 8px",
                 color:
                   accountability.status === "ON TRACK"
-                    ? "#22c55e"
+                    ? "#2dd4bf"
                     : accountability.status === "DEADLINE MISSED"
                       ? "#ef4444"
                       : "#f59e0b",
@@ -161,7 +161,7 @@ export function DailyEmail(data: EmailData) {
                 Overall progress
               </Heading>
               <Text style={{ margin: 0 }}>
-                <strong style={{ color: "#22c55e", fontSize: 18 }}>
+                <strong style={{ color: "#2dd4bf", fontSize: 18 }}>
                   {overall.done}
                 </strong>{" "}
                 / {overall.total} done ({overall.percentDone.toFixed(1)}%)
@@ -246,7 +246,7 @@ export function DailyEmail(data: EmailData) {
             </Section>
           )}
 
-          <Hr style={{ borderColor: "#1e1e22", margin: "16px 0" }} />
+          <Hr style={{ borderColor: "#1e2a3a", margin: "16px 0" }} />
           <Text style={{ color: "#7a7a82", fontSize: 12, margin: 0 }}>
             <Link href={appUrl} style={{ color: "#3b82f6" }}>
               Open dashboard

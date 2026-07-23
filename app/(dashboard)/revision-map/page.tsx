@@ -14,17 +14,16 @@ export default async function RevisionMapPage() {
   const { topics, coverage } = await getRevisionMap(session.user.id, active.id);
 
   return (
-    <div className="max-w-7xl space-y-6">
-      <header>
-        <h1 className="text-xl sm:text-2xl font-semibold tracking-tight">
-          Revision Map
-        </h1>
-        <p className="text-sm text-muted mt-1">
+    <div className="space-y-6">
+      <div>
+        <div className="text-xs font-medium uppercase tracking-[0.18em] text-accent">Progress</div>
+        <h1 className="mt-1 text-2xl font-semibold tracking-tight sm:text-3xl">Revision Map</h1>
+        <p className="mt-1.5 text-sm text-muted">
           Topic health, due reviews, concept cards, and canonical-list gaps.
         </p>
-      </header>
+      </div>
 
-      <section className="grid grid-cols-2 md:grid-cols-4 gap-3">
+      <section className="grid grid-cols-2 gap-3 md:grid-cols-4">
         <Stat label="Canonical covered" value={`${coverage.covered}/${coverage.total}`} />
         <Stat label="Concept-covered" value={coverage.conceptCovered.toString()} />
         <Stat label="Missing exact" value={coverage.missing.toString()} />
@@ -49,7 +48,7 @@ function TopicCard({ topic }: { topic: RevisionTopic }) {
         : "text-danger";
 
   return (
-    <article className="rounded-xl border border-border bg-panel p-4 sm:p-5">
+    <article className="rounded-2xl border border-border bg-panel p-4 sm:p-5">
       <div className="flex items-start justify-between gap-4">
         <div className="min-w-0">
           <div className={`text-[11px] uppercase tracking-wider ${tone}`}>
@@ -92,7 +91,7 @@ function TopicCard({ topic }: { topic: RevisionTopic }) {
 
 function Stat({ label, value }: { label: string; value: string }) {
   return (
-    <div className="rounded-xl border border-border bg-panel p-4">
+    <div className="rounded-2xl border border-border bg-panel p-4">
       <div className="text-xs text-muted">{label}</div>
       <div className="text-2xl font-semibold mt-1">{value}</div>
     </div>

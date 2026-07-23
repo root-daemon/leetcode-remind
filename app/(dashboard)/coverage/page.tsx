@@ -11,6 +11,9 @@ import {
   type ListCoverageSummary,
   type TopicCoverageSummary,
 } from "@/lib/canonical-lists/audit";
+import { PageHeader } from "@/components/ui/page-header";
+import { Panel } from "@/components/ui/panel";
+import { SpotlightCard } from "@/components/ui/react-bits";
 
 export const dynamic = "force-dynamic";
 
@@ -32,36 +35,32 @@ export default async function CoveragePage() {
   );
 
   return (
-    <div className="max-w-7xl space-y-6">
-      <header>
-        <h1 className="text-xl sm:text-2xl font-semibold tracking-tight">
-          Coverage
-        </h1>
-        <p className="text-sm text-muted mt-1">
-          Bundled Blind 75, Grind 75, NeetCode 150, and LeetCode 75 audit.
-          Missing rows are suggestions only.
-        </p>
-      </header>
+    <div className="space-y-6">
+      <PageHeader
+        eyebrow="Library"
+        title="Coverage"
+        description="Bundled Blind 75, Grind 75, NeetCode 150, and LeetCode 75 audit. Missing rows are suggestions only."
+      />
 
-      <section className="grid grid-cols-2 md:grid-cols-4 gap-3">
+      <section className="grid grid-cols-2 gap-3 md:grid-cols-4">
         <Stat label="Canonical" value={audit.total.toString()} />
         <Stat label="Covered" value={audit.covered.toString()} accent="text-accent" />
         <Stat label="Concept" value={audit.conceptCovered.toString()} accent="text-warn" />
         <Stat label="Missing" value={audit.missing.toString()} accent="text-danger" />
       </section>
 
-      <section className="grid grid-cols-1 xl:grid-cols-2 gap-3">
+      <section className="grid grid-cols-1 gap-3 xl:grid-cols-2">
         {lists.map((list) => (
           <ListCard key={list.listKey} list={list} />
         ))}
       </section>
 
-      <section className="rounded-xl border border-border bg-panel overflow-hidden">
-        <div className="px-4 sm:px-5 py-3 border-b border-border">
+      <Panel className="overflow-hidden">
+        <div className="border-b border-border px-4 py-3 sm:px-5">
           <h2 className="text-sm font-medium tracking-tight">
             Missing programs to add
           </h2>
-          <p className="text-xs text-muted mt-1">
+          <p className="mt-1 text-xs text-muted">
             These are suggestions only. Add them to the Google Sheet manually if
             you want them in the main tracker.
           </p>
@@ -71,14 +70,14 @@ export default async function CoveragePage() {
             <CoverageItem key={row.canonical.leetcodeId} row={row} />
           ))}
         </div>
-      </section>
+      </Panel>
     </div>
   );
 }
 
 function ListCard({ list }: { list: ListCoverageSummary }) {
   return (
-    <article className="rounded-xl border border-border bg-panel p-4 sm:p-5">
+    <SpotlightCard className="p-4 sm:p-5">
       <div className="flex items-start justify-between gap-4">
         <div>
           <h2 className="text-base font-semibold tracking-tight">
@@ -94,7 +93,7 @@ function ListCard({ list }: { list: ListCoverageSummary }) {
           </a>
         </div>
         <div className="text-right text-xs text-muted">
-          <div className="text-zinc-100 font-semibold">
+          <div className="font-semibold text-zinc-100">
             {list.covered}/{list.total}
           </div>
           <div>{list.missing} missing</div>
@@ -108,7 +107,7 @@ function ListCard({ list }: { list: ListCoverageSummary }) {
           />
         ))}
       </div>
-    </article>
+    </SpotlightCard>
   );
 }
 
@@ -117,21 +116,21 @@ function TopicRow({ topic }: { topic: TopicCoverageSummary }) {
   const missing = topic.rows.filter((row) => row.status === "Missing exact problem");
 
   return (
-    <details className="rounded-lg border border-border bg-bg/60 px-3 py-2">
+    <details className="rounded-xl border border-border bg-bg/60 px-3 py-2">
       <summary className="cursor-pointer list-none">
         <div className="flex items-center justify-between gap-3">
           <div className="min-w-0">
-            <div className="text-sm text-zinc-100 truncate">{topic.topic}</div>
+            <div className="truncate text-sm text-zinc-100">{topic.topic}</div>
             <div className="text-[11px] text-muted">
               {topic.covered} exact · {topic.conceptCovered} concept ·{" "}
               {topic.missing} missing
             </div>
           </div>
-          <div className="text-xs text-muted shrink-0">
+          <div className="shrink-0 text-xs text-muted">
             {pct.toFixed(0)}%
           </div>
         </div>
-        <div className="mt-2 h-1.5 rounded-full bg-border overflow-hidden">
+        <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-border">
           <div
             className="h-full bg-accent"
             style={{ width: `${Math.min(100, pct)}%` }}
@@ -164,7 +163,7 @@ function CoverageItem({ row }: { row: CoverageRow }) {
   const missing = row.status === "Missing exact problem";
 
   return (
-    <article className="px-4 sm:px-5 py-3 flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
+    <article className="flex flex-col gap-2 px-4 py-3 sm:flex-row sm:items-start sm:justify-between sm:px-5">
       <div className="min-w-0">
         <div
           className={`text-[11px] uppercase tracking-wider ${
@@ -181,17 +180,17 @@ function CoverageItem({ row }: { row: CoverageRow }) {
         >
           LC {row.canonical.leetcodeId} · {row.canonical.title}
         </a>
-        <p className="text-xs text-muted mt-0.5">
+        <p className="mt-0.5 text-xs text-muted">
           {row.canonical.topic} · {row.canonical.difficulty} · {row.reason}
         </p>
         {row.matchedProblem && (
-          <p className="text-xs text-muted mt-1">
+          <p className="mt-1 text-xs text-muted">
             Alternate:{" "}
             <span className="text-zinc-300">{row.matchedProblem.question}</span>
           </p>
         )}
       </div>
-      <div className="flex flex-wrap gap-1.5 sm:justify-end sm:max-w-xs">
+      <div className="flex flex-wrap gap-1.5 sm:max-w-xs sm:justify-end">
         {row.sourceLists.map((source) => (
           <span
             key={source}
@@ -215,28 +214,25 @@ function Stat({
   accent?: string;
 }) {
   return (
-    <div className="rounded-xl border border-border bg-panel p-4">
+    <SpotlightCard className="p-4">
       <div className="text-xs text-muted">{label}</div>
-      <div className={`text-2xl font-semibold mt-1 ${accent ?? ""}`}>
+      <div className={`mt-1 text-2xl font-semibold ${accent ?? ""}`}>
         {value}
       </div>
-    </div>
+    </SpotlightCard>
   );
 }
 
 function NoSheet() {
   return (
     <div className="max-w-xl">
-      <h1 className="text-xl sm:text-2xl font-semibold tracking-tight">
-        No sheet linked
-      </h1>
-      <p className="text-sm text-muted mt-2">
-        Set a Google Sheet source in{" "}
-        <Link href="/settings" className="text-info hover:underline">
-          Settings
-        </Link>
-        .
-      </p>
+      <PageHeader
+        title="No sheet linked"
+        description="Set a Google Sheet source in Settings."
+      />
+      <Link href="/settings" className="text-sm text-info hover:underline">
+        Open Settings →
+      </Link>
     </div>
   );
 }

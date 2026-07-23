@@ -65,24 +65,24 @@ export function ProblemTable({
 
   return (
     <div>
-      <div className="flex flex-wrap gap-2 mb-4">
+      <div className="mb-4 flex flex-wrap gap-2">
         <input
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           placeholder="Search…"
-          className="bg-panel border border-border rounded-md px-3 py-1.5 text-sm w-full sm:w-64"
+          className="w-full rounded-xl border border-border bg-panel px-3 py-2 text-sm sm:w-64"
         />
         <Select value={topic} onChange={setTopic} options={topics} placeholder="All topics" />
         <Select value={status} onChange={setStatus} options={[...STATUSES]} placeholder="Any status" />
         <Select value={diff} onChange={setDiff} options={diffs} placeholder="Any difficulty" />
-        <div className="ml-auto text-xs text-muted self-center">
+        <div className="ml-auto self-center text-xs text-muted">
           {filtered.length} of {data.length}
         </div>
       </div>
 
-      <div className="rounded-xl border border-border bg-panel overflow-x-auto">
-        <table className="w-full text-sm min-w-[720px]">
-          <thead className="bg-white/[0.02] text-left text-xs uppercase tracking-wide text-muted">
+      <div className="overflow-x-auto rounded-2xl border border-border bg-panel/80 shadow-[0_0_0_1px_rgba(45,212,191,0.03)]">
+        <table className="w-full min-w-[720px] text-sm">
+          <thead className="bg-white/[0.02] text-left font-mono text-[11px] uppercase tracking-wide text-muted">
             <tr>
               <Th className="w-12 text-right">#</Th>
               <Th>Question</Th>
@@ -196,7 +196,7 @@ function Select({
     <select
       value={value}
       onChange={(e) => onChange(e.target.value)}
-      className="bg-panel border border-border rounded-md px-2 py-1.5 text-sm"
+      className="rounded-xl border border-border bg-panel px-2 py-2 text-sm"
     >
       <option value="">{placeholder}</option>
       {options.map((o) => (

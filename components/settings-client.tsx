@@ -459,9 +459,9 @@ function Card({
   return (
     <section
       id={id}
-      className="rounded-xl border border-border bg-panel p-4 sm:p-5 scroll-mt-20"
+      className="group relative scroll-mt-20 rounded-2xl border border-border bg-panel/80 p-4 shadow-[0_0_0_1px_rgba(45,212,191,0.03)] sm:p-5"
     >
-      <h2 className="text-sm font-medium tracking-tight mb-4">{title}</h2>
+      <h2 className="mb-4 text-sm font-medium tracking-tight">{title}</h2>
       {children}
     </section>
   );

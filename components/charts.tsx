@@ -23,15 +23,15 @@ import {
 // (Tailwind classes don't reach chart internals). Mirrors tailwind.config.ts.
 const COLORS = {
   done: "#2dd4bf",
-  inProgress: "#3b82f6",
+  inProgress: "#38bdf8",
   revisit: "#f59e0b",
   notStarted: "#3f3f46",
   easy: "#2dd4bf",
   medium: "#f59e0b",
-  hard: "#ef4444",
+  hard: "#f43f5e",
   unknown: "#52525b",
   grid: "#1e2a3a",
-  axis: "#7a7a82",
+  axis: "#8b9bb0",
 } as const;
 
 const TOOLTIP_STYLE = {

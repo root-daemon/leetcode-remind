@@ -41,13 +41,16 @@ export default async function InsightsPage() {
   const accountability = await getAccountabilitySummary(session.user.id, overall);
 
   return (
-    <div className="max-w-6xl lg:grid lg:grid-cols-[minmax(0,1fr)_11rem] lg:gap-8">
-      <div className="space-y-6 min-w-0">
+    <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_11rem] lg:gap-8">
+      <div className="min-w-0 space-y-6">
         <header>
-          <h1 className="text-xl sm:text-2xl font-semibold tracking-tight">
+          <div className="text-xs font-medium uppercase tracking-[0.18em] text-accent">
+            Progress
+          </div>
+          <h1 className="mt-1 text-2xl font-semibold tracking-tight sm:text-3xl">
             Insights
           </h1>
-          <p className="text-sm text-muted mt-1">
+          <p className="mt-1.5 text-sm text-muted">
             Visualize your progress over time and across topics ·{" "}
             <span className="text-zinc-400">{active.trackerTabName}</span>
           </p>
@@ -193,10 +196,10 @@ function ChartCard({
   children: React.ReactNode;
 }) {
   return (
-    <div className="rounded-xl border border-border bg-panel p-4 sm:p-5">
-      <div className="flex items-baseline justify-between mb-3 gap-3">
+    <div className="rounded-2xl border border-border bg-panel/80 p-4 sm:p-5">
+      <div className="mb-3 flex items-baseline justify-between gap-3">
         <h2 className="text-sm font-medium tracking-tight">{title}</h2>
-        {sub && <span className="text-xs text-muted shrink-0">{sub}</span>}
+        {sub && <span className="shrink-0 text-xs text-muted">{sub}</span>}
       </div>
       {children}
     </div>

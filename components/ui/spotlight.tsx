@@ -8,25 +8,26 @@ import {
 } from "motion/react";
 import { cn } from "@/lib/utils";
 
+type MovingBorderButtonProps = React.ButtonHTMLAttributes<HTMLButtonElement> & {
+  borderRadius?: string;
+  containerClassName?: string;
+  borderClassName?: string;
+  duration?: number;
+  as?: "button" | "div";
+};
+
 export function MovingBorderButton({
   children,
-  as: Component = "button",
+  as = "button",
   containerClassName,
   borderClassName,
   duration = 3000,
   className,
   borderRadius = "0.75rem",
   ...otherProps
-}: {
-  borderRadius?: string;
-  children: React.ReactNode;
-  as?: React.ElementType;
-  containerClassName?: string;
-  borderClassName?: string;
-  duration?: number;
-  className?: string;
-  [key: string]: unknown;
-}) {
+}: MovingBorderButtonProps) {
+  const Component = as;
+
   return (
     <Component
       className={cn(
@@ -34,9 +35,12 @@ export function MovingBorderButton({
         containerClassName,
       )}
       style={{ borderRadius }}
-      {...otherProps}
+      {...(otherProps as React.HTMLAttributes<HTMLElement>)}
     >
-      <div className="absolute inset-0" style={{ borderRadius: `calc(${borderRadius} * 0.96)` }}>
+      <div
+        className="absolute inset-0"
+        style={{ borderRadius: `calc(${borderRadius} * 0.96)` }}
+      >
         <MovingBorder duration={duration} rx="30%" ry="30%">
           <div
             className={cn(
