@@ -28,6 +28,8 @@ import {
   todayInTimezone,
 } from "./scheduler";
 import { ACHIEVEMENTS, COMPANION_CATALOG, STREAK_REWARDS } from "@/lib/companion/catalog";
+import { reconcileCompanionProgress } from "./reconcile";
+import { applyMissedDayMood, grantStreakInventoryIfNeeded } from "./rewards";
 
 const COVERED = new Set(["done", "revisit"]);
 
@@ -256,6 +258,24 @@ export async function getTodayData(userId: string) {
     goal,
   );
 
+  // Credit prior Done/Revisit rows and sync assignment items marked outside Today.
+  const reconciliation = await reconcileCompanionProgress(userId);
+
+  // An incomplete previous assignment changes mood once, never on every page load.
+  const yesterday = shiftIsoDay(today, -1);
+  const [missed] = await db
+    .select({ id: dailyAssignments.id })
+    .from(dailyAssignments)
+    .where(
+      and(
+        eq(dailyAssignments.userId, userId),
+        eq(dailyAssignments.assignmentDate, yesterday),
+        sql`${dailyAssignments.completedAt} is null`,
+      ),
+    )
+    .limit(1);
+  if (missed) await applyMissedDayMood(userId, yesterday);
+
   const itemRows = await db
     .select({ item: assignmentItems, problem: problems })
     .from(assignmentItems)
@@ -277,32 +297,27 @@ export async function getTodayData(userId: string) {
       leetcodeSlug: problem.leetcodeSlug,
     }));
 
-  // An incomplete previous assignment changes mood, but never removes progress.
-  const yesterday = shiftIsoDay(today, -1);
-  const [missed] = await db
-    .select({ id: dailyAssignments.id })
-    .from(dailyAssignments)
-    .where(
-      and(
-        eq(dailyAssignments.userId, userId),
-        eq(dailyAssignments.assignmentDate, yesterday),
-        sql`${dailyAssignments.completedAt} is null`,
-      ),
-    )
-    .limit(1);
-  if (missed) {
-    await db
-      .update(companionProfiles)
-      .set({ mood: "disappointed", updatedAt: new Date() })
-      .where(eq(companionProfiles.userId, userId));
-  }
-
-  const [companion, inventory, unlockedAchievements, streaks] = await Promise.all([
+  const [companion, unlockedAchievements, streaks] = await Promise.all([
     ensureCompanion(userId),
-    db.select().from(companionInventory).where(eq(companionInventory.userId, userId)),
     db.select().from(achievementUnlocks).where(eq(achievementUnlocks.userId, userId)),
     getStreaks(userId, today, timezone),
   ]);
+  await grantStreakInventoryIfNeeded(userId, streaks.current);
+  if (streaks.best > 0) {
+    await db
+      .update(companionProfiles)
+      .set({
+        bestStreak: sql`greatest(${companionProfiles.bestStreak}, ${streaks.best})`,
+        updatedAt: new Date(),
+      })
+      .where(eq(companionProfiles.userId, userId));
+  }
+  const inventory = await db
+    .select()
+    .from(companionInventory)
+    .where(eq(companionInventory.userId, userId));
+  // Re-read profile in case reconcile credited bond/treats.
+  const freshCompanion = (await ensureCompanion(userId)) ?? companion;
   const pace = paceForDeadline(remaining, today, goal.targetDate, goal.maxDailyNew);
   const required = items.filter((item) => item.required);
   const completedRequired = required.filter((item) => item.state === "completed").length;
@@ -333,9 +348,9 @@ export async function getTodayData(userId: string) {
     },
     streak: { ...streaks, nextReward },
     companion: {
-      ...companion,
-      bondLevel: Math.floor(companion.bondPoints / 100) + 1,
-      bondWithinLevel: companion.bondPoints % 100,
+      ...freshCompanion,
+      bondLevel: Math.floor(freshCompanion.bondPoints / 100) + 1,
+      bondWithinLevel: freshCompanion.bondPoints % 100,
       inventory,
       catalog: COMPANION_CATALOG,
       achievements: ACHIEVEMENTS.map((achievement) => ({
@@ -344,6 +359,7 @@ export async function getTodayData(userId: string) {
           (row) => row.achievementKey === achievement.key,
         ),
       })),
+      reconciliation,
     },
   };
 }

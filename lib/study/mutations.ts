@@ -1,7 +1,6 @@
 import { and, asc, eq, inArray, lte, ne, sql } from "drizzle-orm";
 import { db } from "@/db";
 import {
-  achievementUnlocks,
   activityLog,
   assignmentItems,
   companionInventory,
@@ -9,52 +8,20 @@ import {
   dailyAssignments,
   problems,
   reviewSchedules,
-  rewardEvents,
   studyGoals,
 } from "@/db/schema";
 import { pushProblemPatch } from "@/lib/sheets/push";
-import { COMPANION_CATALOG, STREAK_REWARDS, type Coat } from "@/lib/companion/catalog";
+import { COMPANION_CATALOG, type Coat } from "@/lib/companion/catalog";
 import { canonicalTopicRank, dateForPace, nextReview, paceForDeadline, shiftIsoDay } from "./scheduler";
 import { getTodayData } from "./today";
-
-async function grantReward(input: {
-  userId: string;
-  eventKey: string;
-  eventType: string;
-  problemId?: number;
-  bondDelta: number;
-  treatDelta: number;
-  metadata?: Record<string, unknown>;
-}) {
-  return db.transaction(async (tx) => {
-    const inserted = await tx
-      .insert(rewardEvents)
-      .values(input)
-      .onConflictDoNothing()
-      .returning({ id: rewardEvents.id });
-    if (!inserted.length) return false;
-    await tx
-      .insert(companionProfiles)
-      .values({ userId: input.userId })
-      .onConflictDoNothing();
-    await tx
-      .update(companionProfiles)
-      .set({
-        bondPoints: sql`${companionProfiles.bondPoints} + ${input.bondDelta}`,
-        treats: sql`${companionProfiles.treats} + ${input.treatDelta}`,
-        updatedAt: new Date(),
-      })
-      .where(eq(companionProfiles.userId, input.userId));
-    return true;
-  });
-}
-
-async function unlock(userId: string, achievementKey: string) {
-  await db
-    .insert(achievementUnlocks)
-    .values({ userId, achievementKey })
-    .onConflictDoNothing();
-}
+import {
+  creditDailyComplete,
+  creditProblemSolved,
+  creditReviewComplete,
+  grantStreakInventoryIfNeeded,
+  markCompanionHappy,
+  unlockAchievement,
+} from "./rewards";
 
 export async function completeAssignmentItem(
   userId: string,
@@ -112,6 +79,10 @@ export async function completeAssignmentItem(
           updatedAt: new Date(),
         },
       });
+    await creditProblemSolved(userId, row.problem, {
+      source: "assignment",
+      kind: row.item.kind,
+    });
   } else {
     const [schedule] = await db
       .select()
@@ -148,29 +119,15 @@ export async function completeAssignmentItem(
           updatedAt: new Date(),
         },
       });
+    await creditReviewComplete({
+      userId,
+      problemId: row.problem.id,
+      assignmentDate: row.assignment.assignmentDate,
+      required: row.item.required,
+      bonus: row.item.kind === "bonus",
+      difficulty: row.problem.difficulty,
+    });
   }
-
-  const difficultyTreat =
-    row.item.kind === "new"
-      ? row.problem.difficulty?.toLowerCase() === "hard"
-        ? 3
-        : row.problem.difficulty?.toLowerCase() === "medium"
-          ? 2
-          : 1
-      : row.item.kind === "bonus"
-        ? 2
-        : 0;
-  await grantReward({
-    userId,
-    eventKey: `assignment-item:${itemId}`,
-    eventType: row.item.kind === "new" ? "problem_complete" : "review_complete",
-    problemId: row.problem.id,
-    bondDelta: row.item.required ? 5 : 3,
-    treatDelta: difficultyTreat,
-    metadata: { kind: row.item.kind, difficulty: row.problem.difficulty },
-  });
-  await unlock(userId, row.item.kind === "new" ? "first-solve" : "first-review");
-  if (row.problem.difficulty?.toLowerCase() === "hard") await unlock(userId, "first-hard");
 
   const [remainingRequired] = await db
     .select({ count: sql<number>`count(*)::int` })
@@ -192,31 +149,18 @@ export async function completeAssignmentItem(
       .update(dailyAssignments)
       .set({ completedAt: new Date() })
       .where(eq(dailyAssignments.id, row.assignment.id));
-    await grantReward({
-      userId,
-      eventKey: `daily-complete:${userId}:${row.assignment.assignmentDate}`,
-      eventType: "daily_complete",
-      bondDelta: 20,
-      treatDelta: 10,
-    });
-    await db
-      .update(companionProfiles)
-      .set({ mood: "happy", updatedAt: new Date() })
-      .where(eq(companionProfiles.userId, userId));
-    if (wasDisappointed[0]?.mood === "disappointed") await unlock(userId, "comeback");
+    await creditDailyComplete(userId, row.assignment.assignmentDate);
+    await markCompanionHappy(userId);
+    if (wasDisappointed[0]?.mood === "disappointed") {
+      await unlockAchievement(userId, "comeback");
+    }
   }
 
   const data = await getTodayData(userId);
   if (data) {
-    const milestone = STREAK_REWARDS.find((reward) => reward.days === data.streak.current);
-    if (milestone) {
-      await db
-        .insert(companionInventory)
-        .values({ userId, itemKey: milestone.key })
-        .onConflictDoNothing();
-    }
-    if (data.progress.covered >= 30) await unlock(userId, "covered-30");
-    if (data.progress.covered >= 100) await unlock(userId, "covered-100");
+    await grantStreakInventoryIfNeeded(userId, data.streak.current);
+    if (data.progress.covered >= 30) await unlockAchievement(userId, "covered-30");
+    if (data.progress.covered >= 100) await unlockAchievement(userId, "covered-100");
     const topicRows = await db
       .select({ status: problems.status })
       .from(problems)
@@ -232,7 +176,7 @@ export async function completeAssignmentItem(
       topicRows.length > 0 &&
       topicRows.every((problem) => ["done", "revisit"].includes(problem.status.toLowerCase()))
     ) {
-      await unlock(userId, "topic-master");
+      await unlockAchievement(userId, "topic-master");
     }
     const [dueReviews] = await db
       .select({ count: sql<number>`count(*)::int` })
@@ -243,7 +187,7 @@ export async function completeAssignmentItem(
           lte(reviewSchedules.dueDate, row.assignment.assignmentDate),
         ),
       );
-    if (Number(dueReviews?.count ?? 0) === 0) await unlock(userId, "reviews-clear");
+    if (Number(dueReviews?.count ?? 0) === 0) await unlockAchievement(userId, "reviews-clear");
   }
   return { ok: true as const };
 }

@@ -8,6 +8,7 @@ import {
   topics,
 } from "@/db/schema";
 import { resolveSlugsForProblems } from "@/lib/leetcode/resolve";
+import { reconcileCompanionProgress } from "@/lib/study/reconcile";
 import { getSheetsClient } from "./client";
 import { hashRows, parseProblems, validateHeader } from "./parse";
 
@@ -199,6 +200,9 @@ export async function pullSheet(sheetSourceId: number): Promise<PullResult> {
     .update(sheetSources)
     .set({ lastValidatedAt: new Date() })
     .where(eq(sheetSources.id, sheetSourceId));
+
+  // Sheet edits outside the app still count toward companion progress.
+  await reconcileCompanionProgress(source.userId);
 
   return { ok: true, rowCount: parsed.length, changed: true };
 }
