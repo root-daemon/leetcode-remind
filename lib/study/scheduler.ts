@@ -61,6 +61,37 @@ export function nextReview(
   return { intervalDays: GOOD_INTERVALS[stage], goodStage: stage };
 }
 
+export function isRevisableStatus(status: string) {
+  const value = status.toLowerCase();
+  return value === "done" || value === "revisit";
+}
+
+/** Plan the next reviewSchedules row for a manual Problems-page revise. */
+export function planManualReviewSchedule(
+  today: string,
+  rating: "again" | "hard" | "good",
+  previous?: { intervalDays: number; goodStage: number } | null,
+): { dueDate: string; intervalDays: number; goodStage: number } {
+  if (!previous) {
+    // First schedule: match "new problem solved" seeding for good; otherwise rate from that seed.
+    if (rating === "good") {
+      return { dueDate: shiftIsoDay(today, 3), intervalDays: 3, goodStage: 0 };
+    }
+    const seeded = nextReview(rating, 3, 0);
+    return {
+      dueDate: shiftIsoDay(today, seeded.intervalDays),
+      intervalDays: seeded.intervalDays,
+      goodStage: seeded.goodStage,
+    };
+  }
+  const next = nextReview(rating, previous.intervalDays, previous.goodStage);
+  return {
+    dueDate: shiftIsoDay(today, next.intervalDays),
+    intervalDays: next.intervalDays,
+    goodStage: next.goodStage,
+  };
+}
+
 export function normalizeTopic(topic: string | null): string {
   return (topic ?? "uncategorized")
     .toLowerCase()

@@ -7,12 +7,23 @@ import {
   companionProfiles,
   dailyAssignments,
   problems,
+  reviewItems,
   reviewSchedules,
   studyGoals,
 } from "@/db/schema";
+import { getUserTimezone, todayInTz } from "@/lib/accountability";
+import { applyReviewRating } from "@/lib/revision/queue";
 import { pushProblemPatch } from "@/lib/sheets/push";
 import { COMPANION_CATALOG, type Coat } from "@/lib/companion/catalog";
-import { canonicalTopicRank, dateForPace, nextReview, paceForDeadline, shiftIsoDay } from "./scheduler";
+import {
+  canonicalTopicRank,
+  dateForPace,
+  nextReview,
+  paceForDeadline,
+  isRevisableStatus,
+  planManualReviewSchedule,
+  shiftIsoDay,
+} from "./scheduler";
 import { getTodayData } from "./today";
 import {
   creditDailyComplete,
@@ -22,6 +33,8 @@ import {
   markCompanionHappy,
   unlockAchievement,
 } from "./rewards";
+
+export type ManualReviewRating = "again" | "hard" | "good";
 
 export async function completeAssignmentItem(
   userId: string,
@@ -256,6 +269,142 @@ export async function rerollAssignmentItem(
       .where(eq(dailyAssignments.id, row.assignment.id));
   });
   return { ok: true as const };
+}
+
+export async function recordManualReview(
+  userId: string,
+  problemId: number,
+  rating: ManualReviewRating,
+) {
+  const [problem] = await db
+    .select()
+    .from(problems)
+    .where(eq(problems.id, problemId))
+    .limit(1);
+  if (!problem) return { ok: false as const, error: "not_found", code: 404 };
+
+  if (!isRevisableStatus(problem.status)) {
+    return { ok: false as const, error: "not_revisable", code: 400 };
+  }
+  const status = problem.status.toLowerCase();
+
+  const tz = await getUserTimezone(userId);
+  const today = todayInTz(tz);
+  const [schedule] = await db
+    .select()
+    .from(reviewSchedules)
+    .where(
+      and(
+        eq(reviewSchedules.userId, userId),
+        eq(reviewSchedules.problemId, problemId),
+      ),
+    )
+    .limit(1);
+
+  const planned = planManualReviewSchedule(
+    today,
+    rating,
+    schedule
+      ? { intervalDays: schedule.intervalDays, goodStage: schedule.goodStage }
+      : null,
+  );
+
+  await db
+    .insert(reviewSchedules)
+    .values({
+      userId,
+      problemId,
+      dueDate: planned.dueDate,
+      intervalDays: planned.intervalDays,
+      goodStage: planned.goodStage,
+      lastReviewedAt: new Date(),
+    })
+    .onConflictDoUpdate({
+      target: [reviewSchedules.userId, reviewSchedules.problemId],
+      set: {
+        dueDate: planned.dueDate,
+        intervalDays: planned.intervalDays,
+        goodStage: planned.goodStage,
+        lastReviewedAt: new Date(),
+        updatedAt: new Date(),
+      },
+    });
+
+  const [sm2Item] = await db
+    .select({ id: reviewItems.id })
+    .from(reviewItems)
+    .where(
+      and(eq(reviewItems.userId, userId), eq(reviewItems.problemId, problemId)),
+    )
+    .limit(1);
+  if (sm2Item) {
+    await applyReviewRating(userId, sm2Item.id, rating);
+  }
+
+  const nextTries = problem.tries + 1;
+  const nextStatus = status === "revisit" ? "Done" : problem.status;
+  const pushed = await pushProblemPatch(userId, problemId, {
+    tries: nextTries,
+    ...(nextStatus !== problem.status ? { status: nextStatus } : {}),
+  });
+  if (!pushed.ok) {
+    return { ok: false as const, error: pushed.error, code: pushed.code };
+  }
+
+  if (nextStatus !== problem.status) {
+    await db.insert(activityLog).values({
+      userId,
+      problemId,
+      fromStatus: problem.status,
+      toStatus: nextStatus,
+    });
+  }
+
+  const openItems = await db
+    .select({
+      item: assignmentItems,
+      assignment: dailyAssignments,
+    })
+    .from(assignmentItems)
+    .innerJoin(
+      dailyAssignments,
+      eq(assignmentItems.assignmentId, dailyAssignments.id),
+    )
+    .where(
+      and(
+        eq(dailyAssignments.userId, userId),
+        eq(assignmentItems.problemId, problemId),
+        ne(assignmentItems.state, "completed"),
+        inArray(assignmentItems.kind, ["review", "bonus"]),
+      ),
+    );
+
+  for (const row of openItems) {
+    await db
+      .update(assignmentItems)
+      .set({
+        state: "completed",
+        completedAt: new Date(),
+        recallRating: rating,
+      })
+      .where(eq(assignmentItems.id, row.item.id));
+    await creditReviewComplete({
+      userId,
+      problemId,
+      assignmentDate: row.assignment.assignmentDate,
+      required: row.item.required,
+      bonus: row.item.kind === "bonus",
+      difficulty: problem.difficulty,
+    });
+  }
+
+  return {
+    ok: true as const,
+    nextDueDate: planned.dueDate,
+    intervalDays: planned.intervalDays,
+    tries: nextTries,
+    status: nextStatus,
+  };
 }
 
 export async function updateStudyGoal(
