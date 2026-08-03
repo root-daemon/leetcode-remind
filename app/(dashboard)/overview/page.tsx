@@ -13,15 +13,11 @@ import { leetcodeUrl } from "@/lib/leetcode/url";
 import { DifficultyChip } from "@/components/chips";
 import { slugifyTopic } from "@/lib/problems/roadmap";
 import { PageHeadings } from "@/components/page-headings";
-import {
-  AccountabilityProgressChart,
-  ProgressLineChart,
-} from "@/components/charts";
+import { AccountabilityCard } from "@/components/accountability-card";
+import { ProgressLineChart } from "@/components/charts";
 import {
   buildAccountabilityChartData,
   getAccountabilitySummary,
-  type AccountabilityChartPoint,
-  type AccountabilitySummary,
 } from "@/lib/accountability";
 import { PageHeader } from "@/components/ui/page-header";
 import { Panel } from "@/components/ui/panel";
@@ -185,118 +181,6 @@ export default async function OverviewPage() {
       />
     </div>
   );
-}
-
-function AccountabilityCard({
-  summary,
-  chartData,
-}: {
-  summary: AccountabilitySummary;
-  chartData: AccountabilityChartPoint[];
-}) {
-  const tone =
-    summary.status === "ON TRACK"
-      ? "border-accent/40 text-accent"
-      : summary.status === "DEADLINE MISSED"
-        ? "border-danger/50 text-danger"
-        : "border-warn/50 text-warn";
-  const gap =
-    summary.inactivityDays == null
-      ? "No Done activity in the last 30 days"
-      : summary.inactivityDays === 0
-        ? "Done activity logged today"
-        : `${summary.inactivityDays} day${summary.inactivityDays === 1 ? "" : "s"} since last Done`;
-
-  return (
-    <div className={`rounded-2xl border bg-panel/90 p-4 sm:p-5 ${tone}`}>
-      <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
-        <div>
-          <div className="text-[11px] font-semibold uppercase tracking-wider">
-            {summary.status}
-          </div>
-          <h2 className="mt-1 text-lg font-semibold tracking-tight text-zinc-100 sm:text-xl">
-            Finish all {summary.total} by {formatDate(summary.targetDate)}
-          </h2>
-          <p className="mt-1 text-sm text-muted">
-            {summary.unfinished} unfinished · {summary.daysLeft} days left ·{" "}
-            {summary.requiredPerDay}/day required
-          </p>
-        </div>
-        <div className="grid min-w-full grid-cols-3 gap-2 text-center sm:min-w-[22rem]">
-          <Metric label="Done" value={`${summary.done}/${summary.total}`} />
-          <Metric
-            label="Behind"
-            value={summary.debt > 0 ? summary.debt.toString() : "0"}
-          />
-          <Metric label="Today left" value={summary.todayRemaining.toString()} />
-        </div>
-      </div>
-      <div className="mt-4 grid grid-cols-1 md:grid-cols-3 gap-2 text-sm">
-        <AccountabilityLine label="Gap" value={gap} />
-        <AccountabilityLine
-          label="Expected now"
-          value={`${summary.expectedDoneByToday}/${summary.total}`}
-        />
-        <AccountabilityLine
-          label="Today"
-          value={`${summary.todayDone} Done · ${summary.todayRemaining} left`}
-        />
-      </div>
-      <div className="mt-5 border-t border-border pt-4 text-zinc-100">
-        <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <h3 className="text-sm font-medium">Progress vs target</h3>
-          <span className="text-xs text-muted">
-            {summary.debt} behind · {summary.requiredPerDay}/day to catch up
-          </span>
-        </div>
-        <div className="mt-3 h-52 sm:h-60">
-          <AccountabilityProgressChart
-            data={chartData}
-            total={summary.total}
-            debt={summary.debt}
-            requiredPerDay={summary.requiredPerDay}
-          />
-        </div>
-        <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-[11px] text-muted">
-          <span><span className="text-accent">━</span> Actual</span>
-          <span><span className="text-warn">━</span> Original target</span>
-          <span><span className="text-info">┄</span> Catch-up path</span>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-function Metric({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="rounded-lg border border-border bg-bg px-3 py-2">
-      <div className="text-[11px] text-muted">{label}</div>
-      <div className="text-lg font-semibold text-zinc-100">{value}</div>
-    </div>
-  );
-}
-
-function AccountabilityLine({
-  label,
-  value,
-}: {
-  label: string;
-  value: string;
-}) {
-  return (
-    <div className="rounded-lg bg-bg/70 px-3 py-2">
-      <span className="text-muted">{label}: </span>
-      <span className="text-zinc-100">{value}</span>
-    </div>
-  );
-}
-
-function formatDate(iso: string) {
-  return new Date(`${iso}T00:00:00Z`).toLocaleDateString("en-US", {
-    month: "short",
-    day: "numeric",
-    timeZone: "UTC",
-  });
 }
 
 function ProblemListCard({

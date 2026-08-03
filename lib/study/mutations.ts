@@ -265,25 +265,30 @@ export async function updateStudyGoal(
   today: string,
 ) {
   const [goal] = await db.select().from(studyGoals).where(eq(studyGoals.userId, userId)).limit(1);
-  if (!goal) return { ok: false as const, error: "goal_not_found", code: 404 };
-  const maxDailyNew = input.maxDailyNew ?? goal.maxDailyNew;
+  if (input.targetDate && input.targetDate < today) {
+    return { ok: false as const, error: "target_date_in_past", code: 400 };
+  }
+  const maxDailyNew = input.maxDailyNew ?? goal?.maxDailyNew ?? 3;
   const deadlinePace = input.targetDate
     ? paceForDeadline(remaining, today, input.targetDate, maxDailyNew).planned
     : null;
   const dailyNewTarget = Math.min(
-    input.dailyNewTarget ?? deadlinePace ?? goal.dailyNewTarget,
+    input.dailyNewTarget ?? deadlinePace ?? goal?.dailyNewTarget ?? 1,
     maxDailyNew,
   );
   const targetDate = input.targetDate
     ? input.targetDate
     : input.dailyNewTarget
       ? dateForPace(remaining, today, dailyNewTarget)
-      : goal.targetDate;
+      : (goal?.targetDate ?? dateForPace(remaining, today, dailyNewTarget));
   await db
-    .update(studyGoals)
-    .set({ targetDate, dailyNewTarget, maxDailyNew, updatedAt: new Date() })
-    .where(eq(studyGoals.userId, userId));
-  return { ok: true as const };
+    .insert(studyGoals)
+    .values({ userId, targetDate, dailyNewTarget, maxDailyNew })
+    .onConflictDoUpdate({
+      target: studyGoals.userId,
+      set: { targetDate, dailyNewTarget, maxDailyNew, updatedAt: new Date() },
+    });
+  return { ok: true as const, targetDate, dailyNewTarget, maxDailyNew };
 }
 
 export async function updateCompanion(
