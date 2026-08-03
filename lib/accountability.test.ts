@@ -85,6 +85,21 @@ describe("calculateAccountability", () => {
     expect(summary.daysLeft).toBe(0);
     expect(summary.status).toBe("DEADLINE MISSED");
   });
+
+  test("custom target date stretches pace and reduces required per day", () => {
+    const summary = calculateAccountability({
+      total: 242,
+      done: 100,
+      today: "2026-08-04",
+      targetDate: "2026-12-31",
+    });
+
+    expect(summary.targetDate).toBe("2026-12-31");
+    expect(summary.daysLeft).toBe(149);
+    expect(summary.unfinished).toBe(142);
+    expect(summary.requiredPerDay).toBe(1);
+    expect(summary.status).not.toBe("DEADLINE MISSED");
+  });
 });
 
 describe("buildAccountabilityChartData", () => {

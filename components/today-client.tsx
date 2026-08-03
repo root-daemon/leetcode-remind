@@ -296,7 +296,8 @@ export function TodayClient({ initial }: { initial: TodayData }) {
         <Panel className="p-4 sm:p-5">
           <h2 className="font-medium">Completion goal</h2>
           <p className="text-xs text-muted">
-            Changing pace recalculates the date. The cap prevents impossible days.
+            Changing the date or pace updates accountability across Overview and
+            reminders. The cap prevents impossible days.
           </p>
           <div className="mt-4 grid gap-3 sm:grid-cols-3">
             <label className="text-xs text-muted">

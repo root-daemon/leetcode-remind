@@ -1,6 +1,6 @@
 import { and, eq, gte, sql } from "drizzle-orm";
 import { db } from "@/db";
-import { activityLog, users } from "@/db/schema";
+import { activityLog, studyGoals, users } from "@/db/schema";
 import type { OverallStats } from "@/lib/notifications/stats";
 
 export const GOAL_START_DATE = "2026-06-30";
@@ -234,25 +234,34 @@ export async function getAccountabilitySummary(
   const tzLiteral = `'${tz.replace(/'/g, "''")}'`;
   const dayExpr = sql<string>`to_char(${activityLog.occurredAt} AT TIME ZONE ${sql.raw(tzLiteral)}, 'YYYY-MM-DD')`;
 
-  const rows = await db
-    .select({
-      date: dayExpr,
-      done: sql<number>`count(*)::int`,
-    })
-    .from(activityLog)
-    .where(
-      and(
-        eq(activityLog.userId, userId),
-        gte(activityLog.occurredAt, since),
-        sql`lower(${activityLog.toStatus}) = 'done'`,
-      ),
-    )
-    .groupBy(dayExpr);
+  const [goal, rows] = await Promise.all([
+    db
+      .select({ targetDate: studyGoals.targetDate })
+      .from(studyGoals)
+      .where(eq(studyGoals.userId, userId))
+      .limit(1)
+      .then((result) => result[0] ?? null),
+    db
+      .select({
+        date: dayExpr,
+        done: sql<number>`count(*)::int`,
+      })
+      .from(activityLog)
+      .where(
+        and(
+          eq(activityLog.userId, userId),
+          gte(activityLog.occurredAt, since),
+          sql`lower(${activityLog.toStatus}) = 'done'`,
+        ),
+      )
+      .groupBy(dayExpr),
+  ]);
 
   return calculateAccountability({
     total: overall.total,
     done: overall.done,
     today,
+    targetDate: goal?.targetDate ?? GOAL_TARGET_DATE,
     days: rows.map((r) => ({ date: r.date, done: Number(r.done) })),
   });
 }
