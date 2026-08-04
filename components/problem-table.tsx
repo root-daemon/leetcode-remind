@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useState, useTransition } from "react";
 import type { Problem } from "@/db/schema";
 import { leetcodeUrl } from "@/lib/leetcode/url";
 import { DifficultyChip } from "@/components/chips";
@@ -11,6 +11,21 @@ import {
 } from "@/components/status-dropdown";
 
 export type IndexMode = "global" | "topic";
+
+type ManualRating = "again" | "hard" | "good";
+
+function canRevise(status: string) {
+  const value = status.toLowerCase();
+  return value === "done" || value === "revisit";
+}
+
+function formatDueDate(iso: string) {
+  return new Date(`${iso}T00:00:00Z`).toLocaleDateString(undefined, {
+    month: "short",
+    day: "numeric",
+    timeZone: "UTC",
+  });
+}
 
 export function ProblemTable({
   rows,
@@ -31,6 +46,12 @@ export function ProblemTable({
   const [diff, setDiff] = useState("");
   const [editing, setEditing] = useState<Problem | null>(null);
   const [data, setData] = useState(rows);
+  const [revisingId, setRevisingId] = useState<number | null>(null);
+  const [reviseFeedback, setReviseFeedback] = useState<
+    Record<number, string>
+  >({});
+  const [reviseError, setReviseError] = useState<Record<number, string>>({});
+  const [pending, startTransition] = useTransition();
 
   // Stable global rank assigned once per id from the initial ordering.
   const globalRank = useMemo(() => {
@@ -63,6 +84,46 @@ export function ProblemTable({
     setEditing((cur) => (cur && cur.id === id ? { ...cur, ...patch } : cur));
   }
 
+  function revise(problemId: number, rating: ManualRating) {
+    setReviseError((cur) => {
+      const next = { ...cur };
+      delete next[problemId];
+      return next;
+    });
+    startTransition(async () => {
+      try {
+        const res = await fetch(`/api/problems/${problemId}/revise`, {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ rating }),
+        });
+        const body = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          throw new Error(
+            body.error === "not_revisable"
+              ? "Mark Done or Revisit first"
+              : (body.error ?? `HTTP ${res.status}`),
+          );
+        }
+        updateLocal(problemId, {
+          tries: body.tries,
+          status: body.status,
+        });
+        setReviseFeedback((cur) => ({
+          ...cur,
+          [problemId]: `Next review ${formatDueDate(body.nextDueDate)}`,
+        }));
+        setRevisingId(null);
+      } catch (cause) {
+        setReviseError((cur) => ({
+          ...cur,
+          [problemId]:
+            cause instanceof Error ? cause.message : "Could not log revise",
+        }));
+      }
+    });
+  }
+
   return (
     <div>
       <div className="mb-4 flex flex-wrap gap-2">
@@ -81,7 +142,7 @@ export function ProblemTable({
       </div>
 
       <div className="overflow-x-auto rounded-2xl border border-border bg-panel/80 shadow-[0_0_0_1px_rgba(45,212,191,0.03)]">
-        <table className="w-full min-w-[720px] text-sm">
+        <table className="w-full min-w-[820px] text-sm">
           <thead className="bg-white/[0.02] text-left font-mono text-[11px] uppercase tracking-wide text-muted">
             <tr>
               <Th className="w-12 text-right">#</Th>
@@ -90,6 +151,7 @@ export function ProblemTable({
               <Th className="w-20">Diff</Th>
               <Th className="w-36">Status</Th>
               <Th className="w-14">Tries</Th>
+              <Th className="w-40">Revise</Th>
               <Th className="w-14"></Th>
             </tr>
           </thead>
@@ -99,6 +161,7 @@ export function ProblemTable({
                 indexMode === "global"
                   ? globalRank.get(p.id) ?? null
                   : p.problemNumber;
+              const open = revisingId === p.id;
               return (
                 <tr
                   key={p.id}
@@ -136,6 +199,65 @@ export function ProblemTable({
                     />
                   </Td>
                   <Td className="text-muted text-xs">{p.tries}</Td>
+                  <Td>
+                    {canRevise(p.status) ? (
+                      <div className="space-y-1">
+                        {open ? (
+                          <div className="flex flex-wrap gap-1">
+                            {(["again", "hard", "good"] as const).map(
+                              (rating) => (
+                                <button
+                                  key={rating}
+                                  type="button"
+                                  disabled={pending}
+                                  onClick={() => revise(p.id, rating)}
+                                  className="rounded-md border border-border px-2 py-1 text-[11px] capitalize text-zinc-200 hover:border-zinc-500 disabled:opacity-40"
+                                >
+                                  {rating}
+                                </button>
+                              ),
+                            )}
+                            <button
+                              type="button"
+                              disabled={pending}
+                              onClick={() => setRevisingId(null)}
+                              className="rounded-md px-1.5 py-1 text-[11px] text-muted hover:text-zinc-200"
+                            >
+                              Cancel
+                            </button>
+                          </div>
+                        ) : (
+                          <button
+                            type="button"
+                            disabled={pending}
+                            onClick={() => {
+                              setRevisingId(p.id);
+                              setReviseError((cur) => {
+                                const next = { ...cur };
+                                delete next[p.id];
+                                return next;
+                              });
+                            }}
+                            className="rounded-md border border-border px-2 py-1 text-[11px] text-zinc-200 hover:border-accent/50 hover:text-accent disabled:opacity-40"
+                          >
+                            Revise
+                          </button>
+                        )}
+                        {reviseFeedback[p.id] && (
+                          <div className="text-[10px] text-accent">
+                            {reviseFeedback[p.id]}
+                          </div>
+                        )}
+                        {reviseError[p.id] && (
+                          <div className="text-[10px] text-danger">
+                            {reviseError[p.id]}
+                          </div>
+                        )}
+                      </div>
+                    ) : (
+                      <span className="text-[11px] text-muted">—</span>
+                    )}
+                  </Td>
                   <Td>
                     <button
                       onClick={() => setEditing(p)}
