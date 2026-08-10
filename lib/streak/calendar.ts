@@ -4,7 +4,8 @@ import { activityLog, rewardEvents, users } from "@/db/schema";
 
 export type DailyActivity = {
   date: string; // YYYY-MM-DD in user's timezone
-  count: number;
+  count: number; // all status changes, retained for the Insights activity chart
+  done: number; // distinct problems moved to Done on this day
 };
 
 export type CalendarData = {
@@ -17,6 +18,7 @@ export type CalendarData = {
   longestStreak: number;
   totalActiveDays: number;
   totalActions: number;
+  totalProblemsDone: number;
 };
 
 const DEFAULT_TZ = "Asia/Kolkata";
@@ -68,11 +70,25 @@ export async function getCalendarData(
   const tzLiteral = `'${tz.replace(/'/g, "''")}'`;
   const dayExpr = sql<string>`to_char(${activityLog.occurredAt} AT TIME ZONE ${sql.raw(tzLiteral)}, 'YYYY-MM-DD')`;
   const rewardDayExpr = sql<string>`to_char(${rewardEvents.occurredAt} AT TIME ZONE ${sql.raw(tzLiteral)}, 'YYYY-MM-DD')`;
-  const [rows, streakRows] = await Promise.all([
+  const [actionRows, doneRows, streakRows] = await Promise.all([
     db
       .select({ day: dayExpr, count: sql<number>`count(*)::int` })
       .from(activityLog)
       .where(and(eq(activityLog.userId, userId), gte(activityLog.occurredAt, since)))
+      .groupBy(dayExpr),
+    db
+      .select({
+        day: dayExpr,
+        count: sql<number>`count(distinct ${activityLog.problemId})::int`,
+      })
+      .from(activityLog)
+      .where(
+        and(
+          eq(activityLog.userId, userId),
+          gte(activityLog.occurredAt, since),
+          sql`lower(${activityLog.toStatus}) = 'done'`,
+        ),
+      )
       .groupBy(dayExpr),
     db
       .select({ day: rewardDayExpr })
@@ -89,16 +105,28 @@ export async function getCalendarData(
 
   const byDay = new Map<string, number>();
   let totalActions = 0;
-  for (const r of rows) {
+  for (const r of actionRows) {
     const n = Number(r.count);
     byDay.set(r.day, n);
     totalActions += n;
   }
 
+  const doneByDay = new Map<string, number>();
+  let totalProblemsDone = 0;
+  for (const r of doneRows) {
+    const n = Number(r.count);
+    doneByDay.set(r.day, n);
+    totalProblemsDone += n;
+  }
+
   const days: DailyActivity[] = [];
   for (let i = 0; i < windowDays; i++) {
     const d = shiftDay(start, i);
-    days.push({ date: d, count: byDay.get(d) ?? 0 });
+    days.push({
+      date: d,
+      count: byDay.get(d) ?? 0,
+      done: doneByDay.get(d) ?? 0,
+    });
   }
 
   // Streaks are based on full daily-set completion, not raw status toggles.
@@ -131,5 +159,6 @@ export async function getCalendarData(
     longestStreak,
     totalActiveDays,
     totalActions,
+    totalProblemsDone,
   };
 }

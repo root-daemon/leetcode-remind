@@ -15,8 +15,8 @@ export default async function CalendarPage() {
         <h1 className="mt-1 text-2xl font-semibold tracking-tight sm:text-3xl">Calendar</h1>
         <p className="mt-1.5 text-sm text-muted">
           Activity by day in{" "}
-          <span className="text-zinc-300">{cal.timezone}</span>. One square per
-          day; brighter = more status changes.
+          <span className="text-zinc-300">{cal.timezone}</span>. Each day shows
+          how many problems you completed; brighter = more problems done.
         </p>
       </div>
 
@@ -39,9 +39,9 @@ export default async function CalendarPage() {
           sub={`of ${cal.days.length}`}
         />
         <Stat
-          label="Total actions"
-          value={cal.totalActions.toString()}
-          sub="status changes"
+          label="Problems completed"
+          value={cal.totalProblemsDone.toString()}
+          sub="in the last year"
         />
       </section>
 
@@ -183,8 +183,8 @@ function Heatmap({ days, today }: { days: DailyActivity[]; today: string }) {
               return (
                 <div
                   key={key}
-                  title={`${cell.date} · ${cell.count} action${cell.count === 1 ? "" : "s"}`}
-                  className={`w-3 h-3 rounded-[2px] ${intensity(cell.count)} ${
+                  title={doneLabel(cell)}
+                  className={`w-3 h-3 rounded-[2px] ${intensity(cell.done)} ${
                     isToday ? "ring-1 ring-accent" : ""
                   }`}
                   style={{ gridColumn: ci + 1, gridRow: ri + 2 }}
@@ -207,7 +207,7 @@ function Legend() {
         <span
           key={n}
           className={`w-3 h-3 rounded-[2px] ${intensity(n)}`}
-          aria-label={`${n} actions`}
+          aria-label={`${n} problems done`}
         />
       ))}
       <span>More</span>
@@ -256,8 +256,8 @@ function MonthCard({
 }) {
   const [y, m] = monthKey.split("-").map(Number);
   const title = `${MONTH_NAMES[m - 1]} ${y}`;
-  const active = days.filter((d) => d.count > 0).length;
-  const actions = days.reduce((acc, d) => acc + d.count, 0);
+  const active = days.filter((d) => d.done > 0).length;
+  const completed = days.reduce((acc, d) => acc + d.done, 0);
 
   // Build a calendar grid starting on the 1st of the month (pad leading dow).
   const firstIso = `${monthKey}-01`;
@@ -289,7 +289,7 @@ function MonthCard({
       <div className="flex items-baseline justify-between mb-3">
         <h3 className="font-medium text-sm">{title}</h3>
         <span className="text-xs text-muted">
-          {active}d · {actions} actions
+          {active}d · {completed} done
         </span>
       </div>
       <div className="grid grid-cols-7 gap-1 text-[10px] text-muted text-center mb-1">
@@ -304,20 +304,29 @@ function MonthCard({
           return (
             <div
               key={i}
-              title={`${cell.date} · ${cell.count} action${cell.count === 1 ? "" : "s"}`}
-              className={`aspect-square rounded-sm flex items-center justify-center text-[10px] ${
-                intensity(cell.count)
+              title={doneLabel(cell)}
+              className={`aspect-square rounded-sm flex flex-col items-center justify-center text-[10px] ${
+                intensity(cell.done)
               } ${isToday ? "ring-1 ring-accent" : ""}`}
             >
-              <span className={cell.count > 0 ? "text-zinc-900 font-medium" : "text-muted"}>
+              <span className={cell.done > 0 ? "text-zinc-900/70" : "text-muted"}>
                 {Number(cell.date.slice(8, 10))}
               </span>
+              {cell.done > 0 && (
+                <span className="font-semibold leading-none text-zinc-950">
+                  ✓{cell.done}
+                </span>
+              )}
             </div>
           );
         })}
       </div>
     </div>
   );
+}
+
+function doneLabel(cell: DailyActivity): string {
+  return `${cell.date} · ${cell.done} problem${cell.done === 1 ? "" : "s"} done`;
 }
 
 function daysInCalendarMonth(year: number, month: number): number {
