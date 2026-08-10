@@ -40,6 +40,9 @@ export default async function DashboardLayout({
         <NavLink href="/revision" icon={NAV_ICONS.revision}>
           Revision
         </NavLink>
+        <NavLink href="/patterns" icon={NAV_ICONS.patterns}>
+          Pattern Library
+        </NavLink>
       </NavSection>
 
       <NavSection label="Library">

@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import Link from "next/link";
 import { AnimatePresence, motion } from "motion/react";
 import {
+  BrainCircuit,
   BookOpen,
   CalendarDays,
   ChartColumn,
@@ -151,6 +152,7 @@ export const NAV_ICONS = {
   today: Sparkles,
   roadmap: Map,
   revision: BookOpen,
+  patterns: BrainCircuit,
   problems: Library,
   topics: Compass,
   coverage: ChartColumn,
